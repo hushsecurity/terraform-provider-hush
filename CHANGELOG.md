@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Added
+
+* **Unit credentials**: `hush_unit_access_credential` holds a Unit (unit.co) Org API token (`api_token` / `api_token_wo`) and its `environment`, `sandbox` or `live`; the Hush API reads the token's Unit user into `user_id`. The access manager mints an Org API token of the same user per policy version and delivers its `api_token` and `api_url`. `hush_unit_access_privilege` sets the token's `scopes` and the IPv4 `source_ips` it works from, or `all_source_ips = true` for any address, never by default. It may also restrict the token to some accounts or cards with `resources` blocks, one per type; leaving them out reaches every account and card. `source_ips` and `resources` bind only the token Hush mints: a token the workload mints from it carries neither, only the scopes. `environment` changes only together with a new token; another environment or a token of another Unit user is refused while anything uses the credential or a token minted from it awaits revocation. Any Unit Org API token can mint further tokens of its user, which Hush never revokes. Needs hush-am 0.35.1 or later.
+
 ### Changed
 
 * **Consent methods default**: the `hush_agw_consent_methods` data source reads `["oidc_callback"]`, the methods the gateway uses, for a deployment whose methods were never set, instead of an empty set; the resource can now import such a deployment. A configuration that took an empty set to mean "never set" no longer sees one. Needs a Hush release with the change: before it, the data source fails with `no deployment found` for such a deployment.
