@@ -46,6 +46,7 @@ func TestAccResourceAccessCredentials_RejectMultipleDeployments(t *testing.T) {
 		"hush_snowflake_access_credential":      snowflakeAccessCredentialStep1(),
 		"hush_statsig_access_credential":        statsigAccessCredentialStep1(),
 		"hush_temporal_cloud_access_credential": temporalCloudAccessCredentialStep1(),
+		"hush_unit_access_credential":           unitAccessCredentialStep1(),
 		"hush_aws_access_key_access_credential": `
 resource "hush_aws_access_key_access_credential" "test" {
   name                = "test-aws-cred"
