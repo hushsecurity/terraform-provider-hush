@@ -1122,6 +1122,119 @@ func UpdateStatsigAccessPrivilege(ctx context.Context, c *Client, id string, inp
 	return &resp, nil
 }
 
+// Unit
+
+// UnitGrant is the token a privilege mints: its scopes, the source IPs it
+// works from, or every address when AllSourceIPs is set, and the accounts or
+// cards it reaches, or every one when Resources is empty.
+type UnitGrant struct {
+	Scopes       []string
+	SourceIPs    []string
+	AllSourceIPs bool
+	Resources    []UnitResource
+}
+
+// UnitResource restricts the token to some accounts or cards.
+type UnitResource struct {
+	Type string   `json:"type"`
+	Ids  []string `json:"ids"`
+}
+
+// fields sends the flags for every address and every resource, as the Hush
+// API never reads a null list as every one.
+func (g UnitGrant) fields() map[string]any {
+	m := map[string]any{"scopes": g.Scopes}
+	if g.AllSourceIPs {
+		m["all_source_ips"] = true
+		m["source_ips"] = nil
+	} else {
+		m["source_ips"] = g.SourceIPs
+	}
+	if len(g.Resources) == 0 {
+		m["all_resources"] = true
+		m["resources"] = nil
+	} else {
+		m["resources"] = g.Resources
+	}
+	return m
+}
+
+type UnitAccessPrivilege struct {
+	ID           string         `json:"id,omitempty"`
+	Name         string         `json:"name"`
+	Description  string         `json:"description,omitempty"`
+	Type         string         `json:"type,omitempty"`
+	Scopes       []string       `json:"scopes"`
+	SourceIPs    []string       `json:"source_ips"`
+	AllSourceIPs bool           `json:"all_source_ips"`
+	Resources    []UnitResource `json:"resources"`
+	AllResources bool           `json:"all_resources"`
+}
+
+type CreateUnitAccessPrivilegeInput struct {
+	Name        string
+	Description string
+	Grant       UnitGrant
+}
+
+func (in CreateUnitAccessPrivilegeInput) MarshalJSON() ([]byte, error) {
+	m := in.Grant.fields()
+	m["name"] = in.Name
+	if in.Description != "" {
+		m["description"] = in.Description
+	}
+	return json.Marshal(m)
+}
+
+// UpdateUnitAccessPrivilegeInput sends every grant field when Grant is set, so
+// a switch between source_ips and all_source_ips lands in one request.
+type UpdateUnitAccessPrivilegeInput struct {
+	Name        *string
+	Description *string
+	Grant       *UnitGrant
+}
+
+func (in UpdateUnitAccessPrivilegeInput) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if in.Grant != nil {
+		m = in.Grant.fields()
+	}
+	if in.Name != nil {
+		m["name"] = *in.Name
+	}
+	if in.Description != nil {
+		m["description"] = *in.Description
+	}
+	return json.Marshal(m)
+}
+
+func CreateUnitAccessPrivilege(ctx context.Context, c *Client, input *CreateUnitAccessPrivilegeInput) (*UnitAccessPrivilege, error) {
+	path := accessPrivilegesEndpoint + "/unit"
+	var resp UnitAccessPrivilege
+	if err := c.doRequest(ctx, http.MethodPost, path, input, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+func GetUnitAccessPrivilege(ctx context.Context, c *Client, id string) (*UnitAccessPrivilege, error) {
+	path := fmt.Sprintf("%s/unit/%s", accessPrivilegesEndpoint, id)
+	var resp UnitAccessPrivilege
+	if err := c.doRequest(ctx, http.MethodGet, path, nil, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+func UpdateUnitAccessPrivilege(ctx context.Context, c *Client, id string, input *UpdateUnitAccessPrivilegeInput) (*UnitAccessPrivilege, error) {
+	path := fmt.Sprintf("%s/unit/%s", accessPrivilegesEndpoint, id)
+	var resp UnitAccessPrivilege
+	if err := c.doRequest(ctx, http.MethodPatch, path, input, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
 // Temporal Cloud
 
 type TemporalCloudGrant struct {
