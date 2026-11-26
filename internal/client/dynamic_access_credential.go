@@ -36,6 +36,7 @@ const (
 	AccessCredentialTypePinot         AccessCredentialType = "pinot"
 	AccessCredentialTypeGithubApp     AccessCredentialType = "github_app"
 	AccessCredentialTypeCloudflareR2  AccessCredentialType = "cloudflare_r2"
+	AccessCredentialTypeUnit          AccessCredentialType = "unit"
 )
 
 // Postgres
@@ -2456,4 +2457,76 @@ func UpdateCloudflareR2AccessCredential(ctx context.Context, c *Client, id strin
 
 func (r CloudflareR2AccessCredential) statusFields() (string, string) {
 	return r.Status, r.StatusDetail
+}
+
+// Unit
+
+type UnitAccessCredential struct {
+	ID            string               `json:"id,omitempty"`
+	Name          string               `json:"name"`
+	Description   string               `json:"description,omitempty"`
+	Type          AccessCredentialType `json:"type"`
+	Kind          string               `json:"kind,omitempty"`
+	DeploymentIDs []string             `json:"deployment_ids"`
+	SecretStoreID string               `json:"secret_store_id,omitempty"`
+	Environment   string               `json:"environment"`
+	UserID        string               `json:"user_id"`
+	Status        string               `json:"status,omitempty"`
+	StatusDetail  string               `json:"status_detail,omitempty"`
+}
+
+type CreateUnitAccessCredentialInput struct {
+	Name          string   `json:"name"`
+	Description   string   `json:"description,omitempty"`
+	DeploymentIDs []string `json:"deployment_ids"`
+	SecretStoreID string   `json:"secret_store_id,omitempty"`
+	Environment   string   `json:"environment"`
+	APIToken      string   `json:"api_token"`
+}
+
+// UpdateUnitAccessCredentialInput never sends null for environment or
+// api_token: the Hush API rejects it.
+type UpdateUnitAccessCredentialInput struct {
+	Name          *string              `json:"name,omitempty"`
+	Description   *string              `json:"description,omitempty"`
+	SecretStoreID *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
+	Environment   *string              `json:"environment,omitempty"`
+	APIToken      *string              `json:"api_token,omitempty"`
+}
+
+func CreateUnitAccessCredential(ctx context.Context, c *Client, input *CreateUnitAccessCredentialInput) (*UnitAccessCredential, error) {
+	path := accessCredentialsEndpoint + "/unit"
+	var resp UnitAccessCredential
+	if err := c.doRequest(ctx, http.MethodPost, path, input, &resp); err != nil {
+		return nil, err
+	}
+	if err := waitForResourceStatus(ctx, c, resp.ID, GetUnitAccessCredential); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+func GetUnitAccessCredential(ctx context.Context, c *Client, id string) (*UnitAccessCredential, error) {
+	path := fmt.Sprintf("%s/unit/%s", accessCredentialsEndpoint, id)
+	var resp UnitAccessCredential
+	if err := c.doRequest(ctx, http.MethodGet, path, nil, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+func UpdateUnitAccessCredential(ctx context.Context, c *Client, id string, input *UpdateUnitAccessCredentialInput) (*UnitAccessCredential, error) {
+	path := fmt.Sprintf("%s/unit/%s", accessCredentialsEndpoint, id)
+	var resp UnitAccessCredential
+	if err := c.doRequest(ctx, http.MethodPatch, path, input, &resp); err != nil {
+		return nil, err
+	}
+	if err := waitForResourceStatus(ctx, c, id, GetUnitAccessCredential); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+func (u UnitAccessCredential) statusFields() (string, string) {
+	return u.Status, u.StatusDetail
 }
