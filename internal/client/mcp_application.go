@@ -43,6 +43,25 @@ type RateLimitIn struct {
 	Mode     string `json:"mode"`
 }
 
+var (
+	ScanTypes        = []string{"builtin", "lua"}
+	BuiltInScanNames = []string{"pii_simple", "secrets"}
+	ScanTargetTypes  = []string{"app", "tool"}
+	ScanActions      = []string{"warn", "disable"}
+)
+
+type Scan struct {
+	Type       string  `json:"type"`
+	Name       string  `json:"name"`
+	TargetType string  `json:"target_type"`
+	Target     *string `json:"target"`
+	Action     string  `json:"action"`
+}
+
+type ScanIn struct {
+	Action string `json:"action"`
+}
+
 // The agent types an application can be limited to.
 var AgentTypes = []string{"claude-code", "claude", "cursor", "windsurf", "vscode", "openclaw"}
 
@@ -71,6 +90,7 @@ type MCPApplication struct {
 	ToolGroups         []ToolGroup  `json:"tool_groups"`
 	Tools              []MCPTool    `json:"tools"`
 	RateLimits         []RateLimit  `json:"rate_limits"`
+	Scans              []Scan       `json:"scans"`
 	ClientID           *string      `json:"client_id"`
 	OAuthRelay         bool         `json:"oauth_relay"`
 	Alias              *string      `json:"alias"`
@@ -298,4 +318,16 @@ func SetRateLimit(ctx context.Context, c *Client, id, typ, targetType, target st
 		return c.doRequest(ctx, http.MethodDelete, path, nil, nil)
 	}
 	return c.doRequest(ctx, http.MethodPut, path, limit, nil)
+}
+
+func SetScan(ctx context.Context, c *Client, id, scanType, scanName, targetType, target string, scan *ScanIn) error {
+	path := fmt.Sprintf("/v1/applications/%s/mcp/scans/%s/%s/%s",
+		id, url.PathEscape(scanType), url.PathEscape(scanName), targetType)
+	if target != "" {
+		path += "/" + url.PathEscape(target)
+	}
+	if scan == nil {
+		return c.doRequest(ctx, http.MethodDelete, path, nil, nil)
+	}
+	return c.doRequest(ctx, http.MethodPut, path, scan, nil)
 }

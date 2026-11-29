@@ -153,6 +153,11 @@ func (h *fakeHeimdall) register(ms *testutil.MockServer) {
 	ms.Handle("PUT /v1/applications/{id}/api/rate_limits/{type}/{target}", h.rateLimit)
 	ms.Handle("DELETE /v1/applications/{id}/api/rate_limits/{type}", h.rateLimit)
 	ms.Handle("DELETE /v1/applications/{id}/api/rate_limits/{type}/{target}", h.rateLimit)
+	ms.Handle("GET /v1/scan_engines", h.listScanEngines)
+	ms.Handle("PUT /v1/applications/{id}/mcp/scans/{scan_type}/{scan_name}/app", h.scan)
+	ms.Handle("PUT /v1/applications/{id}/mcp/scans/{scan_type}/{scan_name}/tool/{target}", h.scan)
+	ms.Handle("DELETE /v1/applications/{id}/mcp/scans/{scan_type}/{scan_name}/app", h.scan)
+	ms.Handle("DELETE /v1/applications/{id}/mcp/scans/{scan_type}/{scan_name}/tool/{target}", h.scan)
 	// The catalog, custom app and per-entry routes all have four segments
 	// under /v1/applications, and ServeMux refuses patterns that overlap
 	// without one being more specific, so they share one dispatcher.
@@ -913,6 +918,101 @@ func (h *fakeHeimdall) rateLimit(w http.ResponseWriter, r *http.Request) {
 		limits = append(limits, limit)
 	}
 	app["rate_limits"] = limits
+	testutil.WriteJSON(w, http.StatusOK, h.appOut(app, ""))
+}
+
+// fakeLuaScanEngines are the organization's Lua scan engines: a scan with
+// any other is refused, as heimdall refuses one whose engine does not exist.
+var fakeLuaScanEngines = []string{"acc-lua"}
+
+// listScanEngines lists the organization's scan engines in one page.
+func (h *fakeHeimdall) listScanEngines(w http.ResponseWriter, _ *http.Request) {
+	items := []map[string]any{}
+	for _, name := range fakeLuaScanEngines {
+		items = append(items, map[string]any{"id": "se-" + name, "type": "lua", "name": name})
+	}
+	testutil.WriteJSON(w, http.StatusOK, map[string]any{"items": items, "next_page": nil})
+}
+
+// addScanOutsideTerraform stores a scan on the application with the display
+// name, as one set in the console would be.
+func (h *fakeHeimdall) addScanOutsideTerraform(displayName string, scan map[string]any) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for _, app := range h.apps {
+		if app["display_name"] == displayName {
+			app["scans"] = append(cloneTools(app["scans"]), scan)
+		}
+	}
+}
+
+// scan sets or removes the one scan of an engine on a target. Like heimdall,
+// it refuses a built-in engine that does not exist with 422, and on PUT a Lua
+// engine the organization lacks or a tool the application lacks with 404.
+// Removing is never refused for a missing engine or tool, so a scan can
+// outlive either.
+func (h *fakeHeimdall) scan(w http.ResponseWriter, r *http.Request) {
+	var body map[string]any
+	if r.Method == http.MethodPut && !decodeBody(w, r, &body) {
+		return
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	app, ok := h.apps[r.PathValue("id")]
+	if !ok {
+		testutil.WriteError(w, http.StatusNotFound, r.PathValue("id")+" not found")
+		return
+	}
+	if wrongType(w, r, app) {
+		return
+	}
+	scanType, scanName, target := r.PathValue("scan_type"), r.PathValue("scan_name"), r.PathValue("target")
+	targetType := "app"
+	if target != "" {
+		targetType = "tool"
+	}
+	switch {
+	case scanType == "builtin" && !slices.Contains([]string{"pii_simple", "secrets"}, scanName):
+		testutil.WriteError(w, http.StatusUnprocessableEntity, "no built-in scan "+scanName)
+		return
+	case scanType != "builtin" && scanType != "lua":
+		testutil.WriteError(w, http.StatusUnprocessableEntity, "no scan type "+scanType)
+		return
+	case r.Method == http.MethodPut && scanType == "lua" && !slices.Contains(fakeLuaScanEngines, scanName):
+		testutil.WriteError(w, http.StatusNotFound, scanName+" not found")
+		return
+	}
+	if r.Method == http.MethodPut && targetType == "tool" {
+		known := false
+		for _, tool := range cloneTools(app["tools"]) {
+			known = known || tool.(map[string]any)["name"] == target
+		}
+		if !known {
+			testutil.WriteError(w, http.StatusNotFound, target+" not found")
+			return
+		}
+	}
+	var scans []any
+	for _, v := range cloneTools(app["scans"]) {
+		scan := v.(map[string]any)
+		existing, _ := scan["target"].(string)
+		if scan["type"] != scanType || scan["name"] != scanName ||
+			scan["target_type"] != targetType || existing != target {
+			scans = append(scans, scan)
+		}
+	}
+	if body != nil {
+		scan := maps.Clone(body)
+		scan["type"] = scanType
+		scan["name"] = scanName
+		scan["target_type"] = targetType
+		scan["target"] = nil
+		if target != "" {
+			scan["target"] = target
+		}
+		scans = append(scans, scan)
+	}
+	app["scans"] = scans
 	testutil.WriteJSON(w, http.StatusOK, h.appOut(app, ""))
 }
 

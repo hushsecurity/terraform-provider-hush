@@ -26,6 +26,9 @@ func customizeDiff(ctx context.Context, d *schema.ResourceDiff, m any) error {
 	if err := validateRateLimits(d); err != nil {
 		return err
 	}
+	if err := validateScans(d); err != nil {
+		return err
+	}
 	if err := planToolsRecompute(d); err != nil {
 		return err
 	}
@@ -34,6 +37,11 @@ func customizeDiff(ctx context.Context, d *schema.ResourceDiff, m any) error {
 	}
 	if err := forceNewOnAuthRemoval(d); err != nil {
 		return err
+	}
+	if d.Id() == "" && m != nil {
+		if err := validateLuaScanEngines(ctx, d, m.(*client.Client)); err != nil {
+			return err
+		}
 	}
 	if !d.NewValueKnown("app_catalog_id") {
 		return nil
@@ -141,6 +149,9 @@ func validateAgainstEntry(ctx context.Context, d *schema.ResourceDiff, c *client
 	if err := validateRateLimitToolNames(d, appCatalogID, shape.tools); err != nil {
 		return err
 	}
+	if err := validateScanToolNames(d, appCatalogID, shape.tools); err != nil {
+		return err
+	}
 	if err := validateToolNames(d, appCatalogID, shape.tools); err != nil {
 		return err
 	}
@@ -216,6 +227,41 @@ func validateRateLimitToolNames(d *schema.ResourceDiff, appCatalogID string, too
 		if block["target_type"] == "tool" && name != "" && !slices.Contains(tools, name) {
 			return fmt.Errorf("rate_limit: %q has no tool %q (see the hush_mcp_catalog_entry "+
 				"data source for its tools)", appCatalogID, name)
+		}
+	}
+	return nil
+}
+
+const unknownAtPlan = "74D93920-ED26-11E3-AC10-0800200C9A66"
+
+func knownString(v any) string {
+	if s, _ := v.(string); s != unknownAtPlan {
+		return s
+	}
+	return ""
+}
+
+func validateTargetsSet(d *schema.ResourceDiff, attr, noun string, targetTypes ...string) error {
+	raw := d.GetRawConfig()
+	if raw.IsNull() || !raw.IsKnown() {
+		return nil
+	}
+	blocks := raw.GetAttr(attr)
+	if blocks.IsNull() || !blocks.IsKnown() {
+		return nil
+	}
+	for it := blocks.ElementIterator(); it.Next(); {
+		_, block := it.Element()
+		if !block.IsKnown() || block.IsNull() {
+			continue
+		}
+		targetType := block.GetAttr("target_type")
+		if !targetType.IsKnown() || targetType.IsNull() || !slices.Contains(targetTypes, targetType.AsString()) {
+			continue
+		}
+		target := block.GetAttr("target")
+		if target.IsNull() || (target.IsKnown() && target.AsString() == "") {
+			return fmt.Errorf("%s: a '%s' %s needs a target", attr, targetType.AsString(), noun)
 		}
 	}
 	return nil

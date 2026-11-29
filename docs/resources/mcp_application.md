@@ -40,6 +40,11 @@ resource "hush_mcp_application" "datadog" {
     max_calls   = 30
     window      = 300
   }
+  scan {
+    type        = "builtin"
+    name        = "secrets"
+    target_type = "app"
+  }
 
   lifecycle {
     precondition {
@@ -160,6 +165,7 @@ resource "hush_mcp_application" "falcon" {
 - `google_project_id` (String) The Google Cloud project the server bills its quota to. Required, and only allowed, for the Google Workspace entries: gcalendar, gdocs, gdrive, gmail, gpeople, gsheets and gslides.
 - `quickbooks` (Block List, Max: 1) The QuickBooks company the server works on. Required, and only allowed, for the 'quickbooks' entry. (see [below for nested schema](#nestedblock--quickbooks))
 - `rate_limit` (Block Set) A cap on how many calls each caller (a user, or a service agent) may make through the gateway: to any of the application's tools, to its tools of one class, or to one tool. A call must fit every limit it matches. One block per target; a limit without a block is removed, including one set elsewhere, such as in the console. (see [below for nested schema](#nestedblock--rate_limit))
+- `scan` (Block Set) A scan of the results of calls to any of the application's tools, or to one tool, with one scan engine. A tool's scan with an engine takes precedence over the application's scan with that engine. One block per target and engine; a scan without a block is removed, including one set elsewhere, such as in the console. (see [below for nested schema](#nestedblock--scan))
 - `scopes` (List of String) The OAuth scopes to request from the server. Left unset, an application starts with the catalog entry's; removing the attribute later keeps the scopes the application has. An application of a custom app is rewritten whenever the custom app's scopes change, so set scopes on one of the two, not both.
 - `tool_defaults` (Block List, Max: 1) What the gateway does with a call to a tool of each class, unless `tool_operation` sets the tool's own. Each is 'allow', 'block' or 'user_consent' (ask the user, through the deployment's `hush_agw_consent_methods`). A class left unset keeps what the application has, which starts as allow for read, user_consent for write and block for destructive; removing the block changes nothing. (see [below for nested schema](#nestedblock--tool_defaults))
 - `tool_operation` (Block Set) The operation for one tool, overriding its class default. The tool must be one of the application's (see `tools`). A tool without a block takes its class default, so removing a block returns the tool to it, and an override set elsewhere, such as in the console, is removed on the next apply. On create the name is checked at plan time against the tools of the entry or custom app as they stand, so a tool added to a custom app in the same apply is refused: apply the custom app first. (see [below for nested schema](#nestedblock--tool_operation))
@@ -255,6 +261,21 @@ Optional:
 
 - `mode` (String) 'block' refuses calls past the limit; 'warn' lets them through and flags them in the activity log.
 - `target` (String) For 'group', the class: 'read', 'write' or 'destructive'. For 'tool', the tool's name (see `tools`). Unset for 'app'.
+
+
+<a id="nestedblock--scan"></a>
+### Nested Schema for `scan`
+
+Required:
+
+- `name` (String) The engine's name: 'pii_simple' or 'secrets' for 'builtin', or the name of the Lua scan engine for 'lua', which must exist when the scan is set, and runs only on the gateways of the deployments it is placed on.
+- `target_type` (String) 'app' or 'tool'.
+- `type` (String) The engine's type: 'builtin', one of Hush's own engines, or 'lua', one of the organization's Lua scan engines.
+
+Optional:
+
+- `action` (String) 'warn' lets a result through and flags the call in the activity log when the scan finds something; 'disable' turns the engine off on the target, such as on one tool of an application scanned with it.
+- `target` (String) For 'tool', the tool's name (see `tools`). Unset for 'app'.
 
 
 <a id="nestedblock--tool_defaults"></a>

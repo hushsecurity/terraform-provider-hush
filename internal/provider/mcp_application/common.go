@@ -252,5 +252,6 @@ func ResourceSchema() map[string]*schema.Schema {
 	maps.Copy(s, assignmentSchema())
 	maps.Copy(s, toolOperationsSchema())
 	maps.Copy(s, rateLimitSchema())
+	maps.Copy(s, scanSchema())
 	return s
 }

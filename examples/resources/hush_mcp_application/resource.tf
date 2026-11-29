@@ -25,6 +25,11 @@ resource "hush_mcp_application" "datadog" {
     max_calls   = 30
     window      = 300
   }
+  scan {
+    type        = "builtin"
+    name        = "secrets"
+    target_type = "app"
+  }
 
   lifecycle {
     precondition {

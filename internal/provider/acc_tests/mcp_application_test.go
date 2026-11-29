@@ -534,6 +534,12 @@ resource "hush_mcp_application" "src" {
     name      = "search"
     operation = "block"
   }
+  scan {
+    type        = "builtin"
+    name        = "secrets"
+    target_type = "tool"
+    target      = "search"
+  }
 }
 
 data "hush_mcp_application" "by_name" {
@@ -565,6 +571,10 @@ data "hush_mcp_application" "by_id" {
 					resource.TestCheckResourceAttr("data.hush_mcp_application.by_name", "tools.0.operation", "block"),
 					resource.TestCheckResourceAttr("data.hush_mcp_application.by_id", "display_name", "acc-ds-gmail"),
 					resource.TestCheckResourceAttr("data.hush_mcp_application.by_id", "tool_defaults.0.write", "user_consent"),
+					resource.TestCheckResourceAttr("data.hush_mcp_application.by_name", "scan.#", "1"),
+					resource.TestCheckTypeSetElemNestedAttrs("data.hush_mcp_application.by_id", "scan.*", map[string]string{
+						"type": "builtin", "name": "secrets", "target_type": "tool", "target": "search", "action": "warn",
+					}),
 				),
 			},
 			{
