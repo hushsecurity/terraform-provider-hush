@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Fixed
+
+* **Rate limits without a target**: a `rate_limit` with `target_type = "group"` or `"tool"` and no `target`, on `hush_mcp_application` or `hush_api_application`, is refused at plan time. Before, the apply failed, and an application created in that apply was left tainted and replaced on the next one.
+
 ## [1.43.0] - 2026-12-03
 
 ### Added
