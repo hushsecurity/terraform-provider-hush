@@ -87,9 +87,13 @@ func rateLimitMap(set any) map[rateLimitKey]client.RateLimitIn {
 }
 
 // validateRateLimits refuses what heimdall would refuse at apply: a target
-// with two blocks, or a target that does not fit its type. A target another
-// resource supplies reads as empty until known, so empty is left to apply.
+// with two blocks, a target that does not fit its type, or a group or tool
+// limit the configuration gives no target. A target another resource
+// supplies reads as empty until known, so empty is otherwise left to apply.
 func validateRateLimits(d *schema.ResourceDiff) error {
+	if err := validateTargetsSet(d, "rate_limit", "limit", "group", "tool"); err != nil {
+		return err
+	}
 	if !d.NewValueKnown("rate_limit") {
 		return nil
 	}

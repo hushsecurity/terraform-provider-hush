@@ -130,6 +130,23 @@ func TestAccResourceMCPApplication_rateLimitsRefused(t *testing.T) {
     window      = 60
   }
 `, `has no tool "nope"`},
+		// heimdall has no route for a group or tool limit without its
+		// target, so leaving it out would fail only at apply.
+		"group without a target": {`
+  rate_limit {
+    target_type = "group"
+    max_calls   = 1
+    window      = 60
+  }
+`, `a 'group' limit needs a target`},
+		"tool with an empty target": {`
+  rate_limit {
+    target_type = "tool"
+    target      = ""
+    max_calls   = 1
+    window      = 60
+  }
+`, `a 'tool' limit needs a target`},
 		"window too short": {`
   rate_limit {
     target_type = "app"
