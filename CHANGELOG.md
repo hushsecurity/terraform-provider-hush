@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ---
 
+## [Unreleased]
+
+### Added
+
+* **Scans on MCP applications**: `scan` blocks on `hush_mcp_application` (and its data source) scan the results of calls to any of the application's tools (`target_type = "app"`) or to one tool (`target_type = "tool"` and its name in `target`), with the engine that `type` and `name` pick: `builtin` and `pii_simple` or `secrets`, or `lua` and the name of one of the organization's Lua scan engines, which must exist and runs only on the gateways of the deployments it is placed on. `action = "warn"`, the default, lets a result through and flags the call in the activity log when the scan finds something; `"disable"` turns an engine off on one tool of an application scanned with it. Like `rate_limit`, the configuration owns the scans: an application whose scans were set elsewhere, such as in the console, loses them on the next apply unless its configuration lists them.
+
 ## [1.42.0] - 2026-11-26
 
 ### Added
