@@ -221,6 +221,32 @@ func validateRateLimitToolNames(d *schema.ResourceDiff, appCatalogID string, too
 	return nil
 }
 
+func validateTargetsSet(d *schema.ResourceDiff, attr, noun string, targetTypes ...string) error {
+	raw := d.GetRawConfig()
+	if raw.IsNull() || !raw.IsKnown() {
+		return nil
+	}
+	blocks := raw.GetAttr(attr)
+	if blocks.IsNull() || !blocks.IsKnown() {
+		return nil
+	}
+	for it := blocks.ElementIterator(); it.Next(); {
+		_, block := it.Element()
+		if !block.IsKnown() || block.IsNull() {
+			continue
+		}
+		targetType := block.GetAttr("target_type")
+		if !targetType.IsKnown() || targetType.IsNull() || !slices.Contains(targetTypes, targetType.AsString()) {
+			continue
+		}
+		target := block.GetAttr("target")
+		if target.IsNull() || (target.IsKnown() && target.AsString() == "") {
+			return fmt.Errorf("%s: a '%s' %s needs a target", attr, targetType.AsString(), noun)
+		}
+	}
+	return nil
+}
+
 // validateAuth checks the auth block on its own; validateAuthType checks it
 // against the entry.
 func validateAuth(d *schema.ResourceDiff) error {

@@ -179,6 +179,27 @@ resource "hush_api_application" "renamed" {
 	})
 }
 
+// TestAccResourceAPIApplication_rateLimitsRefused checks that an API
+// application's plan refuses a group limit without its target, as an MCP
+// application's does: both share the rate_limit blocks and their checks.
+func TestAccResourceAPIApplication_rateLimitsRefused(t *testing.T) {
+	config := strings.Replace(apiAppConfig(apiAppTools, `  display_name = "acc-api-rate-limits-refused"
+  rate_limit {
+    target_type = "group"
+    max_calls   = 1
+    window      = 60
+  }
+`), `"acc-api-app"`, `"acc-api-rate-limits-refused"`, 1)
+	resource.ParallelTest(t, resource.TestCase{
+		ProviderFactories: providerFactories,
+		Steps: []resource.TestStep{{
+			Config:      config,
+			PlanOnly:    true,
+			ExpectError: regexp.MustCompile(`a 'group' limit needs a target`),
+		}},
+	})
+}
+
 func TestAccResourceAPIApplication_rateLimits(t *testing.T) {
 	const addr = "hush_api_application.test"
 	config := func(limits string) string {
