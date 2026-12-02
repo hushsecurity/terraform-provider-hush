@@ -17,13 +17,14 @@ const (
 	CredentialKubernetes   = "kubernetes"
 	CredentialAzure        = "azure"
 	CredentialSPIFFE       = "spiffe"
+	CredentialGCP          = "gcp_service_account"
 	CredentialOIDC         = "oidc"
 	CredentialClientSecret = "client_secret"
 )
 
 // FederatedCredentialTypes are the types managed inline on hush_service_agent.
 var FederatedCredentialTypes = []string{
-	CredentialAWSIAMRole, CredentialKubernetes, CredentialAzure, CredentialSPIFFE, CredentialOIDC,
+	CredentialAWSIAMRole, CredentialKubernetes, CredentialAzure, CredentialSPIFFE, CredentialGCP, CredentialOIDC,
 }
 
 // heimdall's limits per agent.
@@ -91,6 +92,9 @@ type AgentCredential struct {
 	TenantID           string `json:"tenant_id,omitempty"`
 	ServicePrincipalID string `json:"service_principal_id,omitempty"`
 	Audience           string `json:"audience,omitempty"`
+	// gcp_service_account
+	ServiceAccountID    string `json:"service_account_id,omitempty"`
+	ServiceAccountEmail string `json:"service_account_email,omitempty"`
 	// spiffe
 	TrustDomain string `json:"trust_domain,omitempty"`
 	Path        string `json:"path,omitempty"`

@@ -14,7 +14,7 @@ import (
 const (
 	resourceDescription = "A service agent: an AI agent that signs in to Hush with the identity of the " +
 		"workload it runs on (an AWS IAM role, a Kubernetes service account, an Azure / Entra service " +
-		"principal, a SPIFFE ID or any OIDC issuer) instead of a person's sign-in. It acts as itself or, when " +
+		"principal, a GCP service account, a SPIFFE ID or any OIDC issuer) instead of a person's sign-in. It acts as itself or, when " +
 		"`acts_for_users` is on, for a signed-in user. Give it apps with a `hush_mcp_application` " +
 		"assignment rule on `agent.id`: assigning an app to all users does not cover service agents. " +
 		"A client secret is managed with `hush_service_agent_client_secret`. An identity can belong " +
@@ -72,6 +72,9 @@ const (
 	spiffeIssuerDesc = "The SVIDs' `iss`, an https URL whose `/.well-known/openid-configuration` is public."
 	spiffeTDDesc     = "The trust domain, lowercase (e.g. `acme.org`)."
 	spiffePathDesc   = "The SPIFFE ID's path (e.g. `/ns/prod/sa/invoice`). With `subject_match = \"prefix\"`, a path ending in `/` admits every ID under it; leave it out to admit the whole trust domain."
+	gcpDesc          = "A GCP service account, signing in with its Google-signed ID token (the metadata server's identity endpoint, `generateIdToken` or `gcloud auth print-identity-token`) with the `issuer` of the `hush_agent_authorization_server` data source as its audience. Accepted for up to an hour."
+	gcpIDDesc        = "The service account's unique ID (the token's `sub`), from `gcloud iam service-accounts describe <email> --format='value(uniqueId)'`."
+	gcpEmailDesc     = "The service account's email. If set, the token's `email` must match, and Google adds it only when asked (`format=full` on the metadata server, `includeEmail` on `generateIdToken`)."
 	oidcDesc         = "Any OIDC issuer: a token from `issuer` whose `sub` is `subject`, with the `issuer` of the `hush_agent_authorization_server` data source as its audience."
 	oidcIssuerDesc   = "The issuer, an https URL whose `/.well-known/openid-configuration` is public."
 	oidcSubjectDesc  = "The token's `sub`, or with `subject_match = \"prefix\"` what it starts with: it ends " +
@@ -90,6 +93,8 @@ var (
 	awsRolePattern    = regexp.MustCompile(`^arn:aws[a-z-]*:iam::\d{12}:role/[\w+=,.@/-]+$`)
 	k8sNSPattern      = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
 	k8sSAPattern      = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$`)
+	gcpIDPattern      = regexp.MustCompile(`^[0-9]{1,32}$`)
+	gcpEmailPattern   = regexp.MustCompile(`^[a-z0-9._-]+@([a-z0-9-]+\.)*gserviceaccount\.com$`)
 	spiffeTDPattern   = regexp.MustCompile(`^[a-z0-9_-]+(\.[a-z0-9_-]+)*$`)
 	spiffePathPattern = regexp.MustCompile(`^(/[A-Za-z0-9._-]+)+/?$`)
 	dotSegment        = regexp.MustCompile(`/\.\.?(/|$)`)
@@ -103,6 +108,7 @@ var credentialFields = map[string][]string{
 	client.CredentialKubernetes: {"issuer", "namespace", "service_account", "subject_match"},
 	client.CredentialAzure:      {"tenant_id", "service_principal_id", "audience"},
 	client.CredentialSPIFFE:     {"issuer", "trust_domain", "path", "subject_match"},
+	client.CredentialGCP:        {"service_account_id", "service_account_email"},
 	client.CredentialOIDC:       {"issuer", "subject", "subject_match"},
 }
 
@@ -222,6 +228,15 @@ func ResourceSchema() map[string]*schema.Schema {
 			"service_principal_id": str(azureSPDesc, guid),
 			"audience":             str(azureAudDesc, guid),
 		}),
+		client.CredentialGCP: credentialBlock(gcpDesc, map[string]*schema.Schema{
+			"service_account_id": str(gcpIDDesc, validation.StringMatch(gcpIDPattern, "must be a numeric unique ID")),
+			"service_account_email": {
+				Description:  gcpEmailDesc,
+				Type:         schema.TypeString,
+				Optional:     true,
+				ValidateFunc: validation.StringMatch(gcpEmailPattern, "must be a lowercase service account email"),
+			},
+		}),
 		client.CredentialSPIFFE: credentialBlock(spiffeDesc, map[string]*schema.Schema{
 			"issuer": str(spiffeIssuerDesc, https),
 			"trust_domain": str(spiffeTDDesc, validation.All(validation.StringLenBetween(1, 255),
@@ -251,6 +266,7 @@ var identityFields = map[string][]string{
 	client.CredentialKubernetes: {"issuer", "namespace", "service_account"},
 	client.CredentialAzure:      {"tenant_id", "service_principal_id"},
 	client.CredentialSPIFFE:     {"issuer", "trust_domain", "path"},
+	client.CredentialGCP:        {"service_account_id"},
 	client.CredentialOIDC:       {"issuer", "subject"},
 }
 
@@ -284,6 +300,8 @@ func identityOf(body map[string]any) (issuer, subject string) {
 		return field("issuer"), "system:serviceaccount:" + field("namespace") + ":" + field("service_account")
 	case client.CredentialAzure:
 		return "https://login.microsoftonline.com/" + field("tenant_id") + "/v2.0", field("service_principal_id")
+	case client.CredentialGCP:
+		return "https://accounts.google.com", field("service_account_id")
 	case client.CredentialSPIFFE:
 		path := field("path")
 		if path == "" {
@@ -354,6 +372,7 @@ func existingCredential(c client.AgentCredential) (credential, error) {
 		"service_account": c.ServiceAccount, "tenant_id": c.TenantID,
 		"service_principal_id": c.ServicePrincipalID, "audience": c.Audience, "subject": c.Subject,
 		"trust_domain": c.TrustDomain, "path": c.Path,
+		"service_account_id": c.ServiceAccountID, "service_account_email": c.ServiceAccountEmail,
 		"subject_match": c.SubjectMatch,
 	}
 	for _, field := range credentialFields[c.Type] {
@@ -368,10 +387,11 @@ func existingCredential(c client.AgentCredential) (credential, error) {
 }
 
 // setField leaves out what heimdall takes as absent: an omitted service
-// account or SPIFFE path, and an exact match (its default), so heimdall from before subject
-// prefixes accepts the body and keys match what either version returns.
+// account, SPIFFE path or GCP email, and an exact match (its default), so
+// heimdall from before subject prefixes accepts the body and keys match what
+// either version returns.
 func setField(body map[string]any, field, value string) {
-	if ((field == "service_account" || field == "path") && value == "") ||
+	if ((field == "service_account" || field == "path" || field == "service_account_email") && value == "") ||
 		(field == "subject_match" && value != client.SubjectMatchPrefix) {
 		return
 	}
@@ -418,6 +438,10 @@ func flatten(d *schema.ResourceData, agent *client.ServiceAgent) error {
 				"tenant_id": c.TenantID, "service_principal_id": c.ServicePrincipalID,
 				"audience": c.Audience,
 			}
+		case client.CredentialGCP:
+			block = map[string]any{
+				"service_account_id": c.ServiceAccountID, "service_account_email": c.ServiceAccountEmail,
+			}
 		case client.CredentialSPIFFE:
 			block = map[string]any{"issuer": c.Issuer, "trust_domain": c.TrustDomain, "path": c.Path}
 		case client.CredentialOIDC:
@@ -425,7 +449,7 @@ func flatten(d *schema.ResourceData, agent *client.ServiceAgent) error {
 		default:
 			continue
 		}
-		if c.Type != client.CredentialAzure {
+		if c.Type != client.CredentialAzure && c.Type != client.CredentialGCP {
 			block["subject_match"] = client.SubjectMatchExact
 			if c.SubjectMatch == client.SubjectMatchPrefix {
 				block["subject_match"] = client.SubjectMatchPrefix

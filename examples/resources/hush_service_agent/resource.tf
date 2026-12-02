@@ -57,6 +57,16 @@ resource "hush_service_agent" "agents_namespace" {
   }
 }
 
+# A Cloud Run service or GCE VM, signing in with its service account's ID
+# token from the metadata server.
+resource "hush_service_agent" "ledger" {
+  name = "ledger"
+
+  gcp_service_account {
+    service_account_id = "113967457102837486431"
+  }
+}
+
 # A SPIRE workload, signing in with its JWT-SVID. SPIRE needs jwt_issuer
 # set and its OIDC Discovery Provider reachable at that URL.
 resource "hush_service_agent" "billing" {

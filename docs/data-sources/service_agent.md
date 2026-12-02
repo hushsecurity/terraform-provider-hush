@@ -39,6 +39,7 @@ output "summarizer_id" {
 - `azure` (Set of Object) An Azure / Entra service principal: a managed identity, an app registration or an Entra agent identity (e.g. a Foundry agent). It signs in with an app-only Entra token for `audience`, so it also sends `resource` (the gateway) when it signs in. The app registration must issue v2 tokens and be dedicated to Hush: anything that receives tokens for it could replay them. (see [below for nested schema](#nestedatt--azure))
 - `description` (String) What the agent does.
 - `enabled` (Boolean) Whether the agent can sign in.
+- `gcp_service_account` (Set of Object) A GCP service account, signing in with its Google-signed ID token (the metadata server's identity endpoint, `generateIdToken` or `gcloud auth print-identity-token`) with the `issuer` of the `hush_agent_authorization_server` data source as its audience. Accepted for up to an hour. (see [below for nested schema](#nestedatt--gcp_service_account))
 - `handed_off_by` (List of Object) A rule naming agents that may hand off to this one, with or without a user: any agent matching one of the rules; a rule matches when all of its `condition` blocks do. Without any, every agent may, unless `accepts_hand_offs` is false. (see [below for nested schema](#nestedatt--handed_off_by))
 - `kubernetes` (Set of Object) A Kubernetes service account, signing in with a projected token whose audience is the `issuer` of the `hush_agent_authorization_server` data source (`https://api.<realm>.hush-security.com/v1/deployments/<id>/agents`), not the deployment's `oidc_provider` audience. (see [below for nested schema](#nestedatt--kubernetes))
 - `oidc` (Set of Object) Any OIDC issuer: a token from `issuer` whose `sub` is `subject`, with the `issuer` of the `hush_agent_authorization_server` data source as its audience. (see [below for nested schema](#nestedatt--oidc))
@@ -108,6 +109,26 @@ Read-Only:
 
 <a id="nestedobjatt--azure--conditions"></a>
 ### Nested Schema for `azure.conditions`
+
+Read-Only:
+
+- `claim` (List of String)
+- `op` (String)
+- `value` (String)
+
+
+
+<a id="nestedatt--gcp_service_account"></a>
+### Nested Schema for `gcp_service_account`
+
+Read-Only:
+
+- `conditions` (List of Object) (see [below for nested schema](#nestedobjatt--gcp_service_account--conditions))
+- `service_account_email` (String)
+- `service_account_id` (String)
+
+<a id="nestedobjatt--gcp_service_account--conditions"></a>
+### Nested Schema for `gcp_service_account.conditions`
 
 Read-Only:
 

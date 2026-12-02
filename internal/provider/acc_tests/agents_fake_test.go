@@ -161,6 +161,9 @@ func derive(c map[string]any) {
 	case "azure":
 		c["issuer"] = fmt.Sprintf("https://login.microsoftonline.com/%v/v2.0", c["tenant_id"])
 		c["subject"] = c["service_principal_id"]
+	case "gcp_service_account":
+		c["issuer"] = "https://accounts.google.com"
+		c["subject"] = c["service_account_id"]
 	case "spiffe":
 		path, _ := c["path"].(string)
 		if path == "" {

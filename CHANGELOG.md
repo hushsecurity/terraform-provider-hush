@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ### Added
 
+* **GCP service agent credentials**: a `gcp_service_account` block on `hush_service_agent` (and its data source) binds a GCP service account signing in with its Google-signed ID token: `service_account_id` (its unique ID) and an optional `service_account_email` that the token's `email` must match. Tokens are accepted for up to an hour. Needs a Hush release with the `gcp_service_account` credential type.
 * **SPIFFE service agent credentials**: a `spiffe` block on `hush_service_agent` (and its data source) binds a SPIFFE ID signing in with a JWT-SVID from an issuer with public OIDC discovery (SPIRE with `jwt_issuer` set, Teleport Workload ID): `issuer`, `trust_domain` and `path`. With `subject_match = "prefix"`, a path ending in `/` admits every ID under it, and no path the whole trust domain. SVIDs are accepted for up to an hour. Needs a Hush release with the `spiffe` credential type.
 
 ## [1.42.0] - 2026-11-26

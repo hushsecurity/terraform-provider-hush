@@ -3,12 +3,12 @@
 page_title: "hush_service_agent Resource - terraform-provider-hush"
 subcategory: ""
 description: |-
-  A service agent: an AI agent that signs in to Hush with the identity of the workload it runs on (an AWS IAM role, a Kubernetes service account, an Azure / Entra service principal, a SPIFFE ID or any OIDC issuer) instead of a person's sign-in. It acts as itself or, when acts_for_users is on, for a signed-in user. Give it apps with a hush_mcp_application assignment rule on agent.id: assigning an app to all users does not cover service agents. A client secret is managed with hush_service_agent_client_secret. An identity can belong to one agent at a time: to move it to another agent, remove it from the first in one apply and add it to the second in the next.
+  A service agent: an AI agent that signs in to Hush with the identity of the workload it runs on (an AWS IAM role, a Kubernetes service account, an Azure / Entra service principal, a GCP service account, a SPIFFE ID or any OIDC issuer) instead of a person's sign-in. It acts as itself or, when acts_for_users is on, for a signed-in user. Give it apps with a hush_mcp_application assignment rule on agent.id: assigning an app to all users does not cover service agents. A client secret is managed with hush_service_agent_client_secret. An identity can belong to one agent at a time: to move it to another agent, remove it from the first in one apply and add it to the second in the next.
 ---
 
 # hush_service_agent (Resource)
 
-A service agent: an AI agent that signs in to Hush with the identity of the workload it runs on (an AWS IAM role, a Kubernetes service account, an Azure / Entra service principal, a SPIFFE ID or any OIDC issuer) instead of a person's sign-in. It acts as itself or, when `acts_for_users` is on, for a signed-in user. Give it apps with a `hush_mcp_application` assignment rule on `agent.id`: assigning an app to all users does not cover service agents. A client secret is managed with `hush_service_agent_client_secret`. An identity can belong to one agent at a time: to move it to another agent, remove it from the first in one apply and add it to the second in the next.
+A service agent: an AI agent that signs in to Hush with the identity of the workload it runs on (an AWS IAM role, a Kubernetes service account, an Azure / Entra service principal, a GCP service account, a SPIFFE ID or any OIDC issuer) instead of a person's sign-in. It acts as itself or, when `acts_for_users` is on, for a signed-in user. Give it apps with a `hush_mcp_application` assignment rule on `agent.id`: assigning an app to all users does not cover service agents. A client secret is managed with `hush_service_agent_client_secret`. An identity can belong to one agent at a time: to move it to another agent, remove it from the first in one apply and add it to the second in the next.
 
 ## Example Usage
 
@@ -72,6 +72,16 @@ resource "hush_service_agent" "agents_namespace" {
   }
 }
 
+# A Cloud Run service or GCE VM, signing in with its service account's ID
+# token from the metadata server.
+resource "hush_service_agent" "ledger" {
+  name = "ledger"
+
+  gcp_service_account {
+    service_account_id = "113967457102837486431"
+  }
+}
+
 # A SPIRE workload, signing in with its JWT-SVID. SPIRE needs jwt_issuer
 # set and its OIDC Discovery Provider reachable at that URL.
 resource "hush_service_agent" "billing" {
@@ -118,6 +128,7 @@ output "summarizer_resource" {
 - `azure` (Block Set) An Azure / Entra service principal: a managed identity, an app registration or an Entra agent identity (e.g. a Foundry agent). It signs in with an app-only Entra token for `audience`, so it also sends `resource` (the gateway) when it signs in. The app registration must issue v2 tokens and be dedicated to Hush: anything that receives tokens for it could replay them. (see [below for nested schema](#nestedblock--azure))
 - `description` (String) What the agent does.
 - `enabled` (Boolean) Whether the agent can sign in.
+- `gcp_service_account` (Block Set) A GCP service account, signing in with its Google-signed ID token (the metadata server's identity endpoint, `generateIdToken` or `gcloud auth print-identity-token`) with the `issuer` of the `hush_agent_authorization_server` data source as its audience. Accepted for up to an hour. (see [below for nested schema](#nestedblock--gcp_service_account))
 - `handed_off_by` (Block List) A rule naming agents that may hand off to this one, with or without a user: any agent matching one of the rules; a rule matches when all of its `condition` blocks do. Without any, every agent may, unless `accepts_hand_offs` is false. (see [below for nested schema](#nestedblock--handed_off_by))
 - `kubernetes` (Block Set) A Kubernetes service account, signing in with a projected token whose audience is the `issuer` of the `hush_agent_authorization_server` data source (`https://api.<realm>.hush-security.com/v1/deployments/<id>/agents`), not the deployment's `oidc_provider` audience. (see [below for nested schema](#nestedblock--kubernetes))
 - `oidc` (Block Set) Any OIDC issuer: a token from `issuer` whose `sub` is `subject`, with the `issuer` of the `hush_agent_authorization_server` data source as its audience. (see [below for nested schema](#nestedblock--oidc))
@@ -203,6 +214,32 @@ Optional:
 
 <a id="nestedblock--azure--conditions"></a>
 ### Nested Schema for `azure.conditions`
+
+Required:
+
+- `claim` (List of String) The claim: its name, or a path into nested claims (up to 5 names).
+- `value` (String) The value to compare with. A list claim matches if any element does.
+
+Optional:
+
+- `op` (String) 'eq' (equal), 'pfx' (starts with) or 'sfx' (ends with).
+
+
+
+<a id="nestedblock--gcp_service_account"></a>
+### Nested Schema for `gcp_service_account`
+
+Required:
+
+- `service_account_id` (String) The service account's unique ID (the token's `sub`), from `gcloud iam service-accounts describe <email> --format='value(uniqueId)'`.
+
+Optional:
+
+- `conditions` (Block List, Max: 10) Extra checks on the token's claims; all must hold. (see [below for nested schema](#nestedblock--gcp_service_account--conditions))
+- `service_account_email` (String) The service account's email. If set, the token's `email` must match, and Google adds it only when asked (`format=full` on the metadata server, `includeEmail` on `generateIdToken`).
+
+<a id="nestedblock--gcp_service_account--conditions"></a>
+### Nested Schema for `gcp_service_account.conditions`
 
 Required:
 
