@@ -674,3 +674,103 @@ func TestAccServiceAgentRestoresRefusedReplacement(t *testing.T) {
 		},
 	})
 }
+
+const serviceAgentSpiffe = `
+resource "hush_service_agent" "test" {
+  name = "acc-summarizer"
+
+  spiffe {
+    issuer       = "https://oidc.acme.org"
+    trust_domain = "acme.org"
+    path         = "/ns/prod/sa/summarizer"
+  }
+
+  spiffe {
+    issuer        = "https://oidc.acme.org"
+    trust_domain  = "acme.org"
+    path          = "/ns/ci/"
+    subject_match = "prefix"
+  }
+
+  spiffe {
+    issuer        = "https://oidc.other.org"
+    trust_domain  = "other.org"
+    subject_match = "prefix"
+  }
+}
+`
+
+func TestAccServiceAgentSpiffe(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		ProviderFactories: providerFactories,
+		CheckDestroy:      agentsDestroyed,
+		Steps: []resource.TestStep{
+			{
+				Config: serviceAgentSpiffe,
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("hush_service_agent.test", "spiffe.#", "3"),
+					resource.TestCheckTypeSetElemNestedAttrs("hush_service_agent.test", "spiffe.*",
+						map[string]string{"trust_domain": "other.org", "path": "", "subject_match": "prefix"}),
+					agentHolds("acc-summarizer", "spiffe", "spiffe", "spiffe"),
+				),
+			},
+			{
+				ResourceName:      "hush_service_agent.test",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func TestAccServiceAgentSpiffeWholeDomainTwice(t *testing.T) {
+	whole := `
+  spiffe {
+    issuer        = "https://oidc.acme.org"
+    trust_domain  = "acme.org"
+    subject_match = "prefix"
+  }`
+	pairs := []string{
+		whole + strings.Replace(whole, "prefix\"", "prefix\"\n    conditions {\n      claim = [\"x\"]\n      value = \"y\"\n    }", 1),
+		whole + `
+  oidc {
+    issuer        = "https://oidc.acme.org"
+    subject       = "spiffe://acme.org/"
+    subject_match = "prefix"
+  }`,
+	}
+	for _, blocks := range pairs {
+		resource.Test(t, resource.TestCase{
+			ProviderFactories: providerFactories,
+			Steps: []resource.TestStep{{
+				Config:      "resource \"hush_service_agent\" \"test\" {\n  name = \"acc-summarizer\"" + blocks + "\n}",
+				ExpectError: regexp.MustCompile(`the same identity is written twice`),
+			}},
+		})
+	}
+}
+
+func TestAccServiceAgentSpiffeValidation(t *testing.T) {
+	bad := map[string]string{
+		`trust_domain = "Acme.org"`:                       `lowercase SPIFFE trust domain`,
+		`trust_domain = "acme..org"`:                      `lowercase SPIFFE trust domain`,
+		"trust_domain = \"acme.org\"\npath = \"ns\"":      `must be a SPIFFE ID path`,
+		"trust_domain = \"acme.org\"\npath = \"/a/../b\"": `must not have . or .. segments`,
+	}
+	for block, want := range bad {
+		resource.Test(t, resource.TestCase{
+			ProviderFactories: providerFactories,
+			Steps: []resource.TestStep{{
+				Config: `
+resource "hush_service_agent" "test" {
+  name = "acc-summarizer"
+  spiffe {
+    issuer = "https://oidc.acme.org"
+    ` + block + `
+  }
+}`,
+				ExpectError: regexp.MustCompile(want),
+			}},
+		})
+	}
+}

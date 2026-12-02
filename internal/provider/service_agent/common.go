@@ -14,7 +14,7 @@ import (
 const (
 	resourceDescription = "A service agent: an AI agent that signs in to Hush with the identity of the " +
 		"workload it runs on (an AWS IAM role, a Kubernetes service account, an Azure / Entra service " +
-		"principal or any OIDC issuer) instead of a person's sign-in. It acts as itself or, when " +
+		"principal, a SPIFFE ID or any OIDC issuer) instead of a person's sign-in. It acts as itself or, when " +
 		"`acts_for_users` is on, for a signed-in user. Give it apps with a `hush_mcp_application` " +
 		"assignment rule on `agent.id`: assigning an app to all users does not cover service agents. " +
 		"A client secret is managed with `hush_service_agent_client_secret`. An identity can belong " +
@@ -61,16 +61,20 @@ const (
 		"a role path ending in `/` (e.g. `arn:aws:iam::123456789012:role/agents/`) admits every role under it."
 	k8sDesc = "A Kubernetes service account, signing in with a projected token whose audience is " +
 		"the `issuer` of the `hush_agent_authorization_server` data source (`https://api.<realm>.hush-security.com/v1/deployments/<id>/agents`), not the deployment's `oidc_provider` audience."
-	k8sIssuerDesc   = "The cluster's OIDC issuer, as its `/.well-known/openid-configuration` reports it."
-	k8sNSDesc       = "The service account's namespace."
-	k8sSADesc       = "The service account's name. Leave it out, with `subject_match = \"prefix\"`, to admit every service account in the namespace."
-	azureDesc       = "An Azure / Entra service principal: a managed identity, an app registration or an Entra agent identity (e.g. a Foundry agent). It signs in with an app-only Entra token for `audience`, so it also sends `resource` (the gateway) when it signs in. The app registration must issue v2 tokens and be dedicated to Hush: anything that receives tokens for it could replay them."
-	azureTenantDesc = "The Entra tenant id, lowercase."
-	azureSPDesc     = "The service principal's object id (the token's `sub`), lowercase."
-	azureAudDesc    = "The application (client) id of the app registration the identity requests tokens for, lowercase."
-	oidcDesc        = "Any OIDC issuer: a token from `issuer` whose `sub` is `subject`, with the `issuer` of the `hush_agent_authorization_server` data source as its audience."
-	oidcIssuerDesc  = "The issuer, an https URL whose `/.well-known/openid-configuration` is public."
-	oidcSubjectDesc = "The token's `sub`, or with `subject_match = \"prefix\"` what it starts with: it ends " +
+	k8sIssuerDesc    = "The cluster's OIDC issuer, as its `/.well-known/openid-configuration` reports it."
+	k8sNSDesc        = "The service account's namespace."
+	k8sSADesc        = "The service account's name. Leave it out, with `subject_match = \"prefix\"`, to admit every service account in the namespace."
+	azureDesc        = "An Azure / Entra service principal: a managed identity, an app registration or an Entra agent identity (e.g. a Foundry agent). It signs in with an app-only Entra token for `audience`, so it also sends `resource` (the gateway) when it signs in. The app registration must issue v2 tokens and be dedicated to Hush: anything that receives tokens for it could replay them."
+	azureTenantDesc  = "The Entra tenant id, lowercase."
+	azureSPDesc      = "The service principal's object id (the token's `sub`), lowercase."
+	azureAudDesc     = "The application (client) id of the app registration the identity requests tokens for, lowercase."
+	spiffeDesc       = "A SPIFFE workload, signing in with a JWT-SVID from an issuer with public OIDC discovery (SPIRE with `jwt_issuer` set and its OIDC Discovery Provider, Teleport Workload ID), with the `issuer` of the `hush_agent_authorization_server` data source as its audience. Accepted for up to an hour."
+	spiffeIssuerDesc = "The SVIDs' `iss`, an https URL whose `/.well-known/openid-configuration` is public."
+	spiffeTDDesc     = "The trust domain, lowercase (e.g. `acme.org`)."
+	spiffePathDesc   = "The SPIFFE ID's path (e.g. `/ns/prod/sa/invoice`). With `subject_match = \"prefix\"`, a path ending in `/` admits every ID under it; leave it out to admit the whole trust domain."
+	oidcDesc         = "Any OIDC issuer: a token from `issuer` whose `sub` is `subject`, with the `issuer` of the `hush_agent_authorization_server` data source as its audience."
+	oidcIssuerDesc   = "The issuer, an https URL whose `/.well-known/openid-configuration` is public."
+	oidcSubjectDesc  = "The token's `sub`, or with `subject_match = \"prefix\"` what it starts with: it ends " +
 		"in `:` or `/` and has at least two parts (e.g. `repo:acme/`)."
 	subjectMatchDesc = "'exact' (the default) or 'prefix'. The most specific credential wins: a workload's " +
 		"own exact credential, else the longest prefix, so one agent can own a namespace or path and " +
@@ -83,10 +87,13 @@ const (
 )
 
 var (
-	awsRolePattern = regexp.MustCompile(`^arn:aws[a-z-]*:iam::\d{12}:role/[\w+=,.@/-]+$`)
-	k8sNSPattern   = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
-	k8sSAPattern   = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$`)
-	guidPattern    = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+	awsRolePattern    = regexp.MustCompile(`^arn:aws[a-z-]*:iam::\d{12}:role/[\w+=,.@/-]+$`)
+	k8sNSPattern      = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
+	k8sSAPattern      = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$`)
+	spiffeTDPattern   = regexp.MustCompile(`^[a-z0-9_-]+(\.[a-z0-9_-]+)*$`)
+	spiffePathPattern = regexp.MustCompile(`^(/[A-Za-z0-9._-]+)+/?$`)
+	dotSegment        = regexp.MustCompile(`/\.\.?(/|$)`)
+	guidPattern       = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 )
 
 // credentialFields are each federated type's own fields, in the order they
@@ -95,6 +102,7 @@ var credentialFields = map[string][]string{
 	client.CredentialAWSIAMRole: {"issuer", "role_arn", "subject_match"},
 	client.CredentialKubernetes: {"issuer", "namespace", "service_account", "subject_match"},
 	client.CredentialAzure:      {"tenant_id", "service_principal_id", "audience"},
+	client.CredentialSPIFFE:     {"issuer", "trust_domain", "path", "subject_match"},
 	client.CredentialOIDC:       {"issuer", "subject", "subject_match"},
 }
 
@@ -214,6 +222,20 @@ func ResourceSchema() map[string]*schema.Schema {
 			"service_principal_id": str(azureSPDesc, guid),
 			"audience":             str(azureAudDesc, guid),
 		}),
+		client.CredentialSPIFFE: credentialBlock(spiffeDesc, map[string]*schema.Schema{
+			"issuer": str(spiffeIssuerDesc, https),
+			"trust_domain": str(spiffeTDDesc, validation.All(validation.StringLenBetween(1, 255),
+				validation.StringMatch(spiffeTDPattern, "must be a lowercase SPIFFE trust domain"))),
+			"path": {
+				Description: spiffePathDesc,
+				Type:        schema.TypeString,
+				Optional:    true,
+				ValidateFunc: validation.All(
+					validation.StringMatch(spiffePathPattern, "must be a SPIFFE ID path, e.g. /ns/prod/sa/invoice"),
+					validation.StringDoesNotMatch(dotSegment, "must not have . or .. segments")),
+			},
+			"subject_match": subjectMatchSchema(),
+		}),
 		client.CredentialOIDC: credentialBlock(oidcDesc, map[string]*schema.Schema{
 			"issuer":        str(oidcIssuerDesc, https),
 			"subject":       str(oidcSubjectDesc, validation.StringLenBetween(1, 2048)),
@@ -228,6 +250,7 @@ var identityFields = map[string][]string{
 	client.CredentialAWSIAMRole: {"issuer", "role_arn"},
 	client.CredentialKubernetes: {"issuer", "namespace", "service_account"},
 	client.CredentialAzure:      {"tenant_id", "service_principal_id"},
+	client.CredentialSPIFFE:     {"issuer", "trust_domain", "path"},
 	client.CredentialOIDC:       {"issuer", "subject"},
 }
 
@@ -261,6 +284,12 @@ func identityOf(body map[string]any) (issuer, subject string) {
 		return field("issuer"), "system:serviceaccount:" + field("namespace") + ":" + field("service_account")
 	case client.CredentialAzure:
 		return "https://login.microsoftonline.com/" + field("tenant_id") + "/v2.0", field("service_principal_id")
+	case client.CredentialSPIFFE:
+		path := field("path")
+		if path == "" {
+			path = "/"
+		}
+		return field("issuer"), "spiffe://" + field("trust_domain") + path
 	default:
 		return field("issuer"), field("subject")
 	}
@@ -324,6 +353,7 @@ func existingCredential(c client.AgentCredential) (credential, error) {
 		"issuer": c.Issuer, "role_arn": c.RoleARN, "namespace": c.Namespace,
 		"service_account": c.ServiceAccount, "tenant_id": c.TenantID,
 		"service_principal_id": c.ServicePrincipalID, "audience": c.Audience, "subject": c.Subject,
+		"trust_domain": c.TrustDomain, "path": c.Path,
 		"subject_match": c.SubjectMatch,
 	}
 	for _, field := range credentialFields[c.Type] {
@@ -338,10 +368,10 @@ func existingCredential(c client.AgentCredential) (credential, error) {
 }
 
 // setField leaves out what heimdall takes as absent: an omitted service
-// account, and an exact match (its default), so heimdall from before subject
+// account or SPIFFE path, and an exact match (its default), so heimdall from before subject
 // prefixes accepts the body and keys match what either version returns.
 func setField(body map[string]any, field, value string) {
-	if (field == "service_account" && value == "") ||
+	if ((field == "service_account" || field == "path") && value == "") ||
 		(field == "subject_match" && value != client.SubjectMatchPrefix) {
 		return
 	}
@@ -388,6 +418,8 @@ func flatten(d *schema.ResourceData, agent *client.ServiceAgent) error {
 				"tenant_id": c.TenantID, "service_principal_id": c.ServicePrincipalID,
 				"audience": c.Audience,
 			}
+		case client.CredentialSPIFFE:
+			block = map[string]any{"issuer": c.Issuer, "trust_domain": c.TrustDomain, "path": c.Path}
 		case client.CredentialOIDC:
 			block = map[string]any{"issuer": c.Issuer, "subject": c.Subject}
 		default:
@@ -464,7 +496,7 @@ func validateCredentials(d getter) error {
 
 func identityKnown(c credential) bool {
 	for _, field := range identityFields[c.body["type"].(string)] {
-		if field == "service_account" && isPrefix(c.body) {
+		if (field == "service_account" || field == "path") && isPrefix(c.body) {
 			continue
 		}
 		if v, _ := c.body[field].(string); v == "" {

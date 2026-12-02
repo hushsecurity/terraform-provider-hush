@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 
 	"github.com/hushsecurity/terraform-provider-hush/internal/testutil"
@@ -160,6 +161,12 @@ func derive(c map[string]any) {
 	case "azure":
 		c["issuer"] = fmt.Sprintf("https://login.microsoftonline.com/%v/v2.0", c["tenant_id"])
 		c["subject"] = c["service_principal_id"]
+	case "spiffe":
+		path, _ := c["path"].(string)
+		if path == "" {
+			path = "/"
+		}
+		c["subject"] = fmt.Sprintf("spiffe://%v%s", c["trust_domain"], path)
 	}
 	if _, ok := c["conditions"]; !ok && c["type"] != "client_secret" {
 		c["conditions"] = []any{}
@@ -211,6 +218,13 @@ func (f *fakeAgents) addCredential(w http.ResponseWriter, r *http.Request) {
 	if body["type"] == "kubernetes" && (body["service_account"] == nil) != (body["subject_match"] == "prefix") {
 		testutil.WriteError(w, http.StatusUnprocessableEntity, "subject_match must match service_account")
 		return
+	}
+	if body["type"] == "spiffe" {
+		path, sent := body["path"].(string)
+		if (sent && path == "") || (!sent || strings.HasSuffix(path, "/")) != (body["subject_match"] == "prefix") {
+			testutil.WriteError(w, http.StatusUnprocessableEntity, "subject_match must match path")
+			return
+		}
 	}
 	derive(credential)
 	identities := 0

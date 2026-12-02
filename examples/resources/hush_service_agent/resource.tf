@@ -57,6 +57,18 @@ resource "hush_service_agent" "agents_namespace" {
   }
 }
 
+# A SPIRE workload, signing in with its JWT-SVID. SPIRE needs jwt_issuer
+# set and its OIDC Discovery Provider reachable at that URL.
+resource "hush_service_agent" "billing" {
+  name = "billing"
+
+  spiffe {
+    issuer       = "https://oidc.spire.acme.org"
+    trust_domain = "acme.org"
+    path         = "/ns/prod/sa/billing"
+  }
+}
+
 # An Azure AI Foundry agent, signing in with its Entra agent identity. The
 # app registration (audience) must issue v2 tokens and be dedicated to Hush.
 resource "hush_service_agent" "foundry_helper" {

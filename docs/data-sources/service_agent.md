@@ -43,6 +43,7 @@ output "summarizer_id" {
 - `kubernetes` (Set of Object) A Kubernetes service account, signing in with a projected token whose audience is the `issuer` of the `hush_agent_authorization_server` data source (`https://api.<realm>.hush-security.com/v1/deployments/<id>/agents`), not the deployment's `oidc_provider` audience. (see [below for nested schema](#nestedatt--kubernetes))
 - `oidc` (Set of Object) Any OIDC issuer: a token from `issuer` whose `sub` is `subject`, with the `issuer` of the `hush_agent_authorization_server` data source as its audience. (see [below for nested schema](#nestedatt--oidc))
 - `resource` (String) What a front end passes as `resource` when it signs a user in for this agent to act for them.
+- `spiffe` (Set of Object) A SPIFFE workload, signing in with a JWT-SVID from an issuer with public OIDC discovery (SPIRE with `jwt_issuer` set and its OIDC Discovery Provider, Teleport Workload ID), with the `issuer` of the `hush_agent_authorization_server` data source as its audience. Accepted for up to an hour. (see [below for nested schema](#nestedatt--spiffe))
 - `user_session_lifetime` (Number) Seconds (300 to 86400) the agent keeps acting for a user after exchanging their token, past that token's expiry. Unset, it stops when the user's token expires. Removing it ends the agent's running sessions. Needs `acts_for_users`.
 - `user_tokens` (List of Object) Lets the agent act for a user with the user's token from the gateway's identity provider, instead of a Hush user token. Give `audiences`, `clients` or both; each given must match. Needs `acts_for_users`. (see [below for nested schema](#nestedatt--user_tokens))
 
@@ -178,6 +179,28 @@ Read-Only:
 
 <a id="nestedobjatt--oidc--conditions"></a>
 ### Nested Schema for `oidc.conditions`
+
+Read-Only:
+
+- `claim` (List of String)
+- `op` (String)
+- `value` (String)
+
+
+
+<a id="nestedatt--spiffe"></a>
+### Nested Schema for `spiffe`
+
+Read-Only:
+
+- `conditions` (List of Object) (see [below for nested schema](#nestedobjatt--spiffe--conditions))
+- `issuer` (String)
+- `path` (String)
+- `subject_match` (String)
+- `trust_domain` (String)
+
+<a id="nestedobjatt--spiffe--conditions"></a>
+### Nested Schema for `spiffe.conditions`
 
 Read-Only:
 
