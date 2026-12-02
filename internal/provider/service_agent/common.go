@@ -68,7 +68,7 @@ const (
 	azureTenantDesc  = "The Entra tenant id, lowercase."
 	azureSPDesc      = "The service principal's object id (the token's `sub`), lowercase."
 	azureAudDesc     = "The application (client) id of the app registration the identity requests tokens for, lowercase."
-	spiffeDesc       = "A SPIFFE workload, signing in with a JWT-SVID from an issuer with public OIDC discovery (SPIRE with `jwt_issuer` set and its OIDC Discovery Provider, Teleport Workload ID), with the `issuer` of the `hush_agent_authorization_server` data source as its audience. Accepted for up to an hour."
+	spiffeDesc       = "A SPIFFE workload, signing in with a JWT-SVID from an issuer with public OIDC discovery (SPIRE with `jwt_issuer` set and its OIDC Discovery Provider, Teleport Workload ID, a Vertex AI Agent Engine agent with Agent Identity), with the `issuer` of the `hush_agent_authorization_server` data source as its audience. Accepted for up to 24 hours."
 	spiffeIssuerDesc = "The SVIDs' `iss`, an https URL whose `/.well-known/openid-configuration` is public."
 	spiffeTDDesc     = "The trust domain, lowercase (e.g. `acme.org`)."
 	spiffePathDesc   = "The SPIFFE ID's path (e.g. `/ns/prod/sa/invoice`). With `subject_match = \"prefix\"`, a path ending in `/` admits every ID under it; leave it out to admit the whole trust domain."
