@@ -849,3 +849,111 @@ resource "hush_service_agent" "test" {
 		}},
 	})
 }
+
+const serviceAgentGCPAgent = `
+resource "hush_service_agent" "test" {
+  name = "acc-summarizer"
+
+  gcp_agent_engine {
+    organization_id = "249643991889"
+    project_number  = "308478461685"
+    location        = "us-central1"
+    engine_id       = "351341518952333312"
+  }
+
+  gcp_agent_engine {
+    organization_id = "249643991889"
+    project_number  = "308478461685"
+    subject_match   = "prefix"
+  }
+
+  gcp_agent_engine {
+    project_number = "102030405060"
+    location       = "europe-west4"
+    subject_match  = "prefix"
+  }
+}
+`
+
+func TestAccServiceAgentGCPAgent(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		ProviderFactories: providerFactories,
+		CheckDestroy:      agentsDestroyed,
+		Steps: []resource.TestStep{
+			{
+				Config: serviceAgentGCPAgent,
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("hush_service_agent.test", "gcp_agent_engine.#", "3"),
+					resource.TestCheckTypeSetElemNestedAttrs("hush_service_agent.test", "gcp_agent_engine.*",
+						map[string]string{"organization_id": "", "location": "europe-west4", "engine_id": "", "subject_match": "prefix"}),
+					agentHolds("acc-summarizer", "gcp_agent_engine", "gcp_agent_engine", "gcp_agent_engine"),
+				),
+			},
+			{
+				ResourceName:      "hush_service_agent.test",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+// A gcp_agent_engine block and the spiffe block it derives collide, with
+// and without an organization.
+func TestAccServiceAgentGCPAgentSameAsSpiffe(t *testing.T) {
+	noOrg := `
+resource "hush_service_agent" "test" {
+  name = "acc-summarizer"
+  gcp_agent_engine {
+    project_number = "308478461685"
+    location       = "us-central1"
+    engine_id      = "7"
+  }
+  spiffe {
+    issuer       = "https://sts.googleapis.com/v1/projects/308478461685/locations/global/workloadIdentityPools/agents.global.proj-308478461685.system.id.goog"
+    trust_domain = "agents.global.proj-308478461685.system.id.goog"
+    path         = "/resources/aiplatform/projects/308478461685/locations/us-central1/reasoningEngines/7"
+  }
+}`
+	resource.Test(t, resource.TestCase{
+		ProviderFactories: providerFactories,
+		Steps: []resource.TestStep{{
+			Config:      noOrg,
+			ExpectError: regexp.MustCompile(`the same identity is written twice`),
+		}, {
+			Config: `
+resource "hush_service_agent" "test" {
+  name = "acc-summarizer"
+  gcp_agent_engine {
+    organization_id = "249643991889"
+    project_number  = "308478461685"
+    location        = "us-central1"
+    engine_id       = "351341518952333312"
+  }
+  spiffe {
+    issuer       = "https://sts.googleapis.com/v1/organizations/249643991889/locations/global/workloadIdentityPools/agents.global.org-249643991889.system.id.goog"
+    trust_domain = "agents.global.org-249643991889.system.id.goog"
+    path         = "/resources/aiplatform/projects/308478461685/locations/us-central1/reasoningEngines/351341518952333312"
+  }
+}`,
+			ExpectError: regexp.MustCompile(`the same identity is written twice`),
+		}},
+	})
+}
+
+func TestAccServiceAgentGCPAgentValidation(t *testing.T) {
+	bad := map[string]string{
+		`project_number = "my-project"`:                     `numeric project number`,
+		"project_number = \"1\"\nlocation = \"US Central\"": `must be a region`,
+		"project_number = \"1\"\norganization_id = \"org\"": `must be numeric`,
+	}
+	for block, want := range bad {
+		resource.Test(t, resource.TestCase{
+			ProviderFactories: providerFactories,
+			Steps: []resource.TestStep{{
+				Config:      "resource \"hush_service_agent\" \"test\" {\n  name = \"acc-summarizer\"\n  gcp_agent_engine {\n    " + block + "\n  }\n}",
+				ExpectError: regexp.MustCompile(want),
+			}},
+		})
+	}
+}

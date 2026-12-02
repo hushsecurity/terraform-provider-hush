@@ -67,6 +67,18 @@ resource "hush_service_agent" "ledger" {
   }
 }
 
+# Every Vertex AI Agent Engine agent (deployed with Agent Identity) in a
+# project.
+resource "hush_service_agent" "vertex_agents" {
+  name = "vertex-agents"
+
+  gcp_agent_engine {
+    organization_id = "249643991889"
+    project_number  = "308478461685"
+    subject_match   = "prefix"
+  }
+}
+
 # A SPIRE workload, signing in with its JWT-SVID. SPIRE needs jwt_issuer
 # set and its OIDC Discovery Provider reachable at that URL.
 resource "hush_service_agent" "billing" {

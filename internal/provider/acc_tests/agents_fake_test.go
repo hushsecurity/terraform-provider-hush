@@ -164,6 +164,21 @@ func derive(c map[string]any) {
 	case "gcp_service_account":
 		c["issuer"] = "https://accounts.google.com"
 		c["subject"] = c["service_account_id"]
+	case "gcp_agent_engine":
+		parent, domain := fmt.Sprintf("projects/%v", c["project_number"]), fmt.Sprintf("agents.global.proj-%v", c["project_number"])
+		if org, _ := c["organization_id"].(string); org != "" {
+			parent, domain = "organizations/"+org, "agents.global.org-"+org
+		}
+		domain += ".system.id.goog"
+		path := fmt.Sprintf("/resources/aiplatform/projects/%v/", c["project_number"])
+		if loc, _ := c["location"].(string); loc != "" {
+			path += "locations/" + loc + "/"
+		}
+		if engine, _ := c["engine_id"].(string); engine != "" {
+			path += "reasoningEngines/" + engine
+		}
+		c["issuer"] = "https://sts.googleapis.com/v1/" + parent + "/locations/global/workloadIdentityPools/" + domain
+		c["subject"] = "spiffe://" + domain + path
 	case "spiffe":
 		path, _ := c["path"].(string)
 		if path == "" {
@@ -221,6 +236,14 @@ func (f *fakeAgents) addCredential(w http.ResponseWriter, r *http.Request) {
 	if body["type"] == "kubernetes" && (body["service_account"] == nil) != (body["subject_match"] == "prefix") {
 		testutil.WriteError(w, http.StatusUnprocessableEntity, "subject_match must match service_account")
 		return
+	}
+	if body["type"] == "gcp_agent_engine" {
+		_, engine := body["engine_id"]
+		_, location := body["location"]
+		if (engine && !location) || engine == (body["subject_match"] == "prefix") {
+			testutil.WriteError(w, http.StatusUnprocessableEntity, "subject_match must match engine_id")
+			return
+		}
 	}
 	if body["type"] == "spiffe" {
 		path, sent := body["path"].(string)
