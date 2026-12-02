@@ -3,12 +3,12 @@
 page_title: "hush_service_agent Resource - terraform-provider-hush"
 subcategory: ""
 description: |-
-  A service agent: an AI agent that signs in to Hush with the identity of the workload it runs on (an AWS IAM role, a Kubernetes service account, an Azure / Entra service principal or any OIDC issuer) instead of a person's sign-in. It acts as itself or, when acts_for_users is on, for a signed-in user. Give it apps with a hush_mcp_application assignment rule on agent.id: assigning an app to all users does not cover service agents. A client secret is managed with hush_service_agent_client_secret. An identity can belong to one agent at a time: to move it to another agent, remove it from the first in one apply and add it to the second in the next.
+  A service agent: an AI agent that signs in to Hush with the identity of the workload it runs on (an AWS IAM role, a Kubernetes service account, an Azure / Entra service principal, a SPIFFE ID or any OIDC issuer) instead of a person's sign-in. It acts as itself or, when acts_for_users is on, for a signed-in user. Give it apps with a hush_mcp_application assignment rule on agent.id: assigning an app to all users does not cover service agents. A client secret is managed with hush_service_agent_client_secret. An identity can belong to one agent at a time: to move it to another agent, remove it from the first in one apply and add it to the second in the next.
 ---
 
 # hush_service_agent (Resource)
 
-A service agent: an AI agent that signs in to Hush with the identity of the workload it runs on (an AWS IAM role, a Kubernetes service account, an Azure / Entra service principal or any OIDC issuer) instead of a person's sign-in. It acts as itself or, when `acts_for_users` is on, for a signed-in user. Give it apps with a `hush_mcp_application` assignment rule on `agent.id`: assigning an app to all users does not cover service agents. A client secret is managed with `hush_service_agent_client_secret`. An identity can belong to one agent at a time: to move it to another agent, remove it from the first in one apply and add it to the second in the next.
+A service agent: an AI agent that signs in to Hush with the identity of the workload it runs on (an AWS IAM role, a Kubernetes service account, an Azure / Entra service principal, a SPIFFE ID or any OIDC issuer) instead of a person's sign-in. It acts as itself or, when `acts_for_users` is on, for a signed-in user. Give it apps with a `hush_mcp_application` assignment rule on `agent.id`: assigning an app to all users does not cover service agents. A client secret is managed with `hush_service_agent_client_secret`. An identity can belong to one agent at a time: to move it to another agent, remove it from the first in one apply and add it to the second in the next.
 
 ## Example Usage
 
@@ -72,6 +72,18 @@ resource "hush_service_agent" "agents_namespace" {
   }
 }
 
+# A SPIRE workload, signing in with its JWT-SVID. SPIRE needs jwt_issuer
+# set and its OIDC Discovery Provider reachable at that URL.
+resource "hush_service_agent" "billing" {
+  name = "billing"
+
+  spiffe {
+    issuer       = "https://oidc.spire.acme.org"
+    trust_domain = "acme.org"
+    path         = "/ns/prod/sa/billing"
+  }
+}
+
 # An Azure AI Foundry agent, signing in with its Entra agent identity. The
 # app registration (audience) must issue v2 tokens and be dedicated to Hush.
 resource "hush_service_agent" "foundry_helper" {
@@ -109,6 +121,7 @@ output "summarizer_resource" {
 - `handed_off_by` (Block List) A rule naming agents that may hand off to this one, with or without a user: any agent matching one of the rules; a rule matches when all of its `condition` blocks do. Without any, every agent may, unless `accepts_hand_offs` is false. (see [below for nested schema](#nestedblock--handed_off_by))
 - `kubernetes` (Block Set) A Kubernetes service account, signing in with a projected token whose audience is the `issuer` of the `hush_agent_authorization_server` data source (`https://api.<realm>.hush-security.com/v1/deployments/<id>/agents`), not the deployment's `oidc_provider` audience. (see [below for nested schema](#nestedblock--kubernetes))
 - `oidc` (Block Set) Any OIDC issuer: a token from `issuer` whose `sub` is `subject`, with the `issuer` of the `hush_agent_authorization_server` data source as its audience. (see [below for nested schema](#nestedblock--oidc))
+- `spiffe` (Block Set) A SPIFFE workload, signing in with a JWT-SVID from an issuer with public OIDC discovery (SPIRE with `jwt_issuer` set and its OIDC Discovery Provider, Teleport Workload ID), with the `issuer` of the `hush_agent_authorization_server` data source as its audience. Accepted for up to an hour. (see [below for nested schema](#nestedblock--spiffe))
 - `user_session_lifetime` (Number) Seconds (300 to 86400) the agent keeps acting for a user after exchanging their token, past that token's expiry. Unset, it stops when the user's token expires. Removing it ends the agent's running sessions. Needs `acts_for_users`.
 - `user_tokens` (Block List, Max: 1) Lets the agent act for a user with the user's token from the gateway's identity provider, instead of a Hush user token. Give `audiences`, `clients` or both; each given must match. Needs `acts_for_users`. (see [below for nested schema](#nestedblock--user_tokens))
 
@@ -276,6 +289,34 @@ Optional:
 
 <a id="nestedblock--oidc--conditions"></a>
 ### Nested Schema for `oidc.conditions`
+
+Required:
+
+- `claim` (List of String) The claim: its name, or a path into nested claims (up to 5 names).
+- `value` (String) The value to compare with. A list claim matches if any element does.
+
+Optional:
+
+- `op` (String) 'eq' (equal), 'pfx' (starts with) or 'sfx' (ends with).
+
+
+
+<a id="nestedblock--spiffe"></a>
+### Nested Schema for `spiffe`
+
+Required:
+
+- `issuer` (String) The SVIDs' `iss`, an https URL whose `/.well-known/openid-configuration` is public.
+- `trust_domain` (String) The trust domain, lowercase (e.g. `acme.org`).
+
+Optional:
+
+- `conditions` (Block List, Max: 10) Extra checks on the token's claims; all must hold. (see [below for nested schema](#nestedblock--spiffe--conditions))
+- `path` (String) The SPIFFE ID's path (e.g. `/ns/prod/sa/invoice`). With `subject_match = "prefix"`, a path ending in `/` admits every ID under it; leave it out to admit the whole trust domain.
+- `subject_match` (String) 'exact' (the default) or 'prefix'. The most specific credential wins: a workload's own exact credential, else the longest prefix, so one agent can own a namespace or path and another a narrower one inside it. If that credential refuses the token (a condition fails, or its agent is disabled), a broader one is not tried.
+
+<a id="nestedblock--spiffe--conditions"></a>
+### Nested Schema for `spiffe.conditions`
 
 Required:
 
