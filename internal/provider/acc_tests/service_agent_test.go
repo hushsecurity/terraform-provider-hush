@@ -774,3 +774,78 @@ resource "hush_service_agent" "test" {
 		})
 	}
 }
+
+const serviceAgentGCP = `
+resource "hush_service_agent" "test" {
+  name = "acc-summarizer"
+
+  gcp_service_account {
+    service_account_id = "113967457102837486431"
+  }
+
+  gcp_service_account {
+    service_account_id    = "104512330867261540012"
+    service_account_email = "summarizer@acme-prod.iam.gserviceaccount.com"
+  }
+}
+`
+
+func TestAccServiceAgentGCP(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		ProviderFactories: providerFactories,
+		CheckDestroy:      agentsDestroyed,
+		Steps: []resource.TestStep{
+			{
+				Config: serviceAgentGCP,
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckTypeSetElemNestedAttrs("hush_service_agent.test", "gcp_service_account.*",
+						map[string]string{"service_account_id": "113967457102837486431", "service_account_email": ""}),
+					agentHolds("acc-summarizer", "gcp_service_account", "gcp_service_account"),
+				),
+			},
+			{
+				ResourceName:      "hush_service_agent.test",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func TestAccServiceAgentGCPValidation(t *testing.T) {
+	bad := map[string]string{
+		`service_account_id = "summarizer@acme.iam.gserviceaccount.com"`:                         `numeric unique ID`,
+		"service_account_id = \"1\"\nservice_account_email = \"a@acme.com\"":                     `service account email`,
+		"service_account_id = \"1\"\nservice_account_email = \"A@acme.iam.gserviceaccount.com\"": `service account email`,
+	}
+	for block, want := range bad {
+		resource.Test(t, resource.TestCase{
+			ProviderFactories: providerFactories,
+			Steps: []resource.TestStep{{
+				Config:      "resource \"hush_service_agent\" \"test\" {\n  name = \"acc-summarizer\"\n  gcp_service_account {\n    " + block + "\n  }\n}",
+				ExpectError: regexp.MustCompile(want),
+			}},
+		})
+	}
+}
+
+// A gcp_service_account block and an oidc block for the same account collide.
+func TestAccServiceAgentGCPSameAsOIDC(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		ProviderFactories: providerFactories,
+		Steps: []resource.TestStep{{
+			Config: `
+resource "hush_service_agent" "test" {
+  name = "acc-summarizer"
+  gcp_service_account {
+    service_account_id = "113967457102837486431"
+  }
+  oidc {
+    issuer  = "https://accounts.google.com"
+    subject = "113967457102837486431"
+  }
+}`,
+			ExpectError: regexp.MustCompile(`the same identity is written twice`),
+		}},
+	})
+}
