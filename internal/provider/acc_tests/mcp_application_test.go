@@ -64,12 +64,14 @@ func TestAccResourceMCPApplication(t *testing.T) {
   deployment_ids = ["` + mockDeploymentID + `"]
   allowed_agents = ["claude-code", "cursor"]
   scopes         = ["read"]
+  id_jag         = true
 `),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(addr, "name", "datadog-eu"),
 					resource.TestCheckResourceAttr(addr, "url", "https://mcp.datadoghq.eu/v1/mcp"),
 					resource.TestCheckResourceAttr(addr, "catalog_display_name", "Datadog"),
 					resource.TestCheckResourceAttr(addr, "enabled", "true"),
+					resource.TestCheckResourceAttr(addr, "id_jag", "true"),
 					resource.TestCheckResourceAttr(addr, "allowed_agents.#", "2"),
 					resource.TestCheckResourceAttr(addr, "scopes.0", "read"),
 					resource.TestCheckResourceAttr(addr, "tools.#", "3"),
@@ -84,6 +86,7 @@ func TestAccResourceMCPApplication(t *testing.T) {
   deployment_ids = ["` + mockDeploymentID + `"]
   allowed_agents = ["claude-code", "cursor"]
   scopes         = ["read"]
+  id_jag         = true
 `),
 				PlanOnly: true,
 			},
@@ -92,12 +95,14 @@ func TestAccResourceMCPApplication(t *testing.T) {
 				Config: datadogAppConfig(`
   deployment_ids = ["` + mockDeploymentID + `", "` + mockDeploymentID2 + `"]
   enabled        = false
+  id_jag         = false
 `),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(addr, "description", ""),
 					resource.TestCheckResourceAttr(addr, "allowed_agents.#", "0"),
 					resource.TestCheckResourceAttr(addr, "deployment_ids.#", "2"),
 					resource.TestCheckResourceAttr(addr, "enabled", "false"),
+					resource.TestCheckResourceAttr(addr, "id_jag", "false"),
 					// Left unset, scopes keep what the application holds.
 					resource.TestCheckResourceAttr(addr, "scopes.0", "read"),
 				),

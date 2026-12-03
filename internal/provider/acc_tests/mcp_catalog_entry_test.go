@@ -32,6 +32,7 @@ data "hush_mcp_catalog_entry" "crowdstrike" {
 					resource.TestCheckResourceAttr("data.hush_mcp_catalog_entry.datadog", "urls.#", "2"),
 					resource.TestCheckResourceAttr("data.hush_mcp_catalog_entry.datadog", "urls.1.label", "EU"),
 					resource.TestCheckResourceAttr("data.hush_mcp_catalog_entry.datadog", "hosted", "false"),
+					resource.TestCheckResourceAttr("data.hush_mcp_catalog_entry.datadog", "id_jag", "false"),
 					resource.TestCheckResourceAttr("data.hush_mcp_catalog_entry.datadog", "tools.#", "3"),
 					resource.TestCheckResourceAttr("data.hush_mcp_catalog_entry.datadog", "tools.2.type", "destructive"),
 					// A hosted entry has no address to pick.

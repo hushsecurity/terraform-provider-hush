@@ -108,6 +108,11 @@ func applicationCreate(ctx context.Context, d *schema.ResourceData, m any) diag.
 		update.AssignAll = &all
 		patch = true
 	}
+	if !d.GetRawConfig().GetAttr("id_jag").IsNull() {
+		idJAG := d.Get("id_jag").(bool)
+		update.IDJAG = &idJAG
+		patch = true
+	}
 	if patch {
 		if _, err := client.UpdateMCPApplication(ctx, c, app.ID, appCatalogID, update); err != nil {
 			return explainGatewayNotReady(err)
@@ -178,6 +183,11 @@ func applicationUpdate(ctx context.Context, d *schema.ResourceData, m any) diag.
 	c := m.(*client.Client)
 
 	input, changed := baseUpdate(d)
+	if d.HasChange("id_jag") {
+		idJAG := d.Get("id_jag").(bool)
+		input.IDJAG = &idJAG
+		changed = true
+	}
 	if d.HasChange("scopes") {
 		scopes := listStrings(d, "scopes")
 		input.Scopes = &scopes
@@ -458,6 +468,7 @@ func flatten(d *schema.ResourceData, app *client.MCPApplication, managed bool) e
 		"deployment_ids":       app.DeploymentIDs,
 		"enabled":              app.Enabled,
 		"assign_all":           app.AssignAll,
+		"id_jag":               app.IDJAG,
 		"assignment":           assignment.Flatten(app.Assignments),
 		"allowed_agents":       app.AllowedAgents,
 		"scopes":               app.Scopes,

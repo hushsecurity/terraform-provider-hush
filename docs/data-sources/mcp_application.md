@@ -47,6 +47,7 @@ output "github_blocked_tools" {
 - `enabled` (Boolean) Whether the gateways serve the application. A disabled application keeps its configuration.
 - `google_project_id` (String) The Google Cloud project a Google Workspace server bills its quota to; empty for other entries.
 - `hosted` (Boolean) Whether Hush hosts the server.
+- `id_jag` (Boolean) Whether the gateway connects users to the app through Okta Cross App Access (ID-JAG).
 - `name` (String) The name agents see the application under: the catalog id, suffixed with the lowercased `url_label` when one was picked, then with `alias` when set.
 - `oauth_relay` (Boolean) Whether the server's OAuth flow goes through Hush's relay.
 - `quickbooks` (List of Object) The QuickBooks company, for the 'quickbooks' entry. (see [below for nested schema](#nestedatt--quickbooks))

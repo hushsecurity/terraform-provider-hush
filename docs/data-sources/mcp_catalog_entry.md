@@ -43,6 +43,7 @@ output "datadog_destructive_tools" {
 - `display_name` (String) The name the catalog shows for the server.
 - `hosted` (Boolean) Whether Hush hosts the server itself. A hosted server is reachable only from gateways Hush runs, so an application made from it can only be placed on deployments of kind 'hosted'.
 - `id` (String) The ID of this resource.
+- `id_jag` (Boolean) Whether the server takes Okta ID-JAGs (Cross App Access), so an application can set `id_jag`.
 - `manual_registration` (Boolean) Whether the server does not register OAuth clients on its own, so an application made from it needs `client_id` and `client_secret` from an OAuth app you registered with the provider.
 - `oauth_relay` (Boolean) Whether the server's OAuth flow goes through Hush's relay.
 - `scopes` (List of String) The OAuth scopes an application made from the entry requests by default.

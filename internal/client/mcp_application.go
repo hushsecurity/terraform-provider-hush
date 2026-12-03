@@ -73,6 +73,7 @@ type MCPApplication struct {
 	RateLimits         []RateLimit  `json:"rate_limits"`
 	ClientID           *string      `json:"client_id"`
 	OAuthRelay         bool         `json:"oauth_relay"`
+	IDJAG              bool         `json:"id_jag"`
 	Alias              *string      `json:"alias"`
 	Auth               *MCPAuth     `json:"auth"`
 
@@ -141,6 +142,7 @@ type MCPApplicationUpdate struct {
 	AssignAll     *bool         `json:"assign_all,omitempty"`
 	AllowedAgents **[]string    `json:"allowed_agents,omitempty"`
 	Enabled       *bool         `json:"enabled,omitempty"`
+	IDJAG         *bool         `json:"id_jag,omitempty"`
 	ClientID      **string      `json:"client_id,omitempty"`
 	ClientSecret  **string      `json:"client_secret,omitempty"`
 	// Replaces the credential, which can't be removed
