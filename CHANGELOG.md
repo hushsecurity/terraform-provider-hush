@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Added
+
+* **Cross App Access**: `id_jag` on `hush_mcp_application` (and its data source) has the gateway connect users signed in with Okta to the app with an ID-JAG, with no sign-in to the app; users it fails for connect as usual. Off by default; applications with the same `name` share it, so left unset it follows theirs. `hush_mcp_catalog_entry` returns `id_jag` for servers known to take Okta ID-JAGs. Needs a Hush release with Cross App Access.
+
 ### Fixed
 
 * **Rate limits without a target**: a `rate_limit` with `target_type = "group"` or `"tool"` and no `target`, on `hush_mcp_application` or `hush_api_application`, is refused at plan time. Before, the apply failed, and an application created in that apply was left tainted and replaced on the next one.

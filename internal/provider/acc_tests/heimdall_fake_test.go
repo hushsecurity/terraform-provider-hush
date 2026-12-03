@@ -387,6 +387,7 @@ func appKeys(kind string, creating bool) map[string]bool {
 		keys["scopes"] = true
 		keys["assignments"] = true
 		keys["assign_all"] = true
+		keys["id_jag"] = true
 		keys["auth"] = true
 	}
 	switch {
@@ -523,7 +524,7 @@ func (h *fakeHeimdall) createApp(w http.ResponseWriter, r *http.Request) {
 		"id": id, "name": name, "type": "mcp", "app_catalog_id": appCatalogID,
 		"catalog_display_name": entry["display_name"],
 		"description":          nil, "allowed_agents": nil, "enabled": true,
-		"assignments": []any{}, "assign_all": false,
+		"assignments": []any{}, "assign_all": false, "id_jag": false,
 		"url": url, "hosted": entry["hosted"], "scopes": entry["scopes"],
 		"oauth_relay": entry["oauth_relay"], "client_id": nil, "alias": body["alias"],
 		"tool_groups": []any{

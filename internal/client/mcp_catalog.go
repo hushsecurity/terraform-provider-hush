@@ -40,6 +40,7 @@ type MCPCatalogEntry struct {
 	OAuthRelay         bool        `json:"oauth_relay"`
 	AuthTypes          []string    `json:"auth_types"`
 	AuthRequired       bool        `json:"auth_required"`
+	IDJAG              bool        `json:"id_jag"`
 }
 
 // GetMCPCatalogEntry reads one entry of the built-in catalog. A custom app's

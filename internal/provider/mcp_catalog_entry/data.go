@@ -20,6 +20,7 @@ const (
 	hostedDesc             = "Whether Hush hosts the server itself. A hosted server is reachable only from gateways Hush runs, so an application made from it can only be placed on deployments of kind 'hosted'."
 	manualRegistrationDesc = "Whether the server does not register OAuth clients on its own, so an application made from it needs `client_id` and `client_secret` from an OAuth app you registered with the provider."
 	oauthRelayDesc         = "Whether the server's OAuth flow goes through Hush's relay."
+	idJAGDesc              = "Whether the server takes Okta ID-JAGs (Cross App Access), so an application can set `id_jag`."
 	authTypesDesc          = "The fixed credentials an application of the entry can take in `auth` instead of per-user OAuth: 'bearer', 'basic', 'header' or 'client_credentials'."
 	authRequiredDesc       = "Whether the server has no OAuth, so an application of it requires `auth`."
 	scopesDesc             = "The OAuth scopes an application made from the entry requests by default."
@@ -48,6 +49,7 @@ func DataSource() *schema.Resource {
 			"manual_registration": {Description: manualRegistrationDesc, Type: schema.TypeBool, Computed: true},
 			"oauth_relay":         {Description: oauthRelayDesc, Type: schema.TypeBool, Computed: true},
 			"auth_required":       {Description: authRequiredDesc, Type: schema.TypeBool, Computed: true},
+			"id_jag":              {Description: idJAGDesc, Type: schema.TypeBool, Computed: true},
 			"auth_types": {
 				Description: authTypesDesc,
 				Type:        schema.TypeList,
@@ -115,6 +117,7 @@ func catalogEntryRead(ctx context.Context, d *schema.ResourceData, m any) diag.D
 		"oauth_relay":         entry.OAuthRelay,
 		"auth_types":          entry.AuthTypes,
 		"auth_required":       entry.AuthRequired,
+		"id_jag":              entry.IDJAG,
 		"scopes":              entry.Scopes,
 		"urls":                urls,
 		"tools":               tools,

@@ -35,6 +35,7 @@ func DataSource() *schema.Resource {
 			"google_project_id": "The Google Cloud project a Google Workspace server bills its quota to; empty for other entries.",
 			"quickbooks":        "The QuickBooks company, for the 'quickbooks' entry.",
 			"assign_all":        "Whether the application is granted to every user of the organization.",
+			"id_jag":            "Whether the gateway connects users to the app through Okta Cross App Access (ID-JAG).",
 			"assignment":        "The rules granting the application: it is granted by any rule that matches, and a rule matches when all of its conditions do.",
 			"tool_defaults":     "What the gateway does with a call to a tool of each class, unless the tool has an operation of its own.",
 			"tool_operation":    "The tools with an operation of their own, overriding their class default.",
