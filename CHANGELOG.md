@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Added
+
+* **Cloudinary credentials**: `hush_cloudinary_access_credential` holds a Cloudinary `account_id` and an Enterprise account management key (`api_key` / `api_key_wo` and `api_secret` / `api_secret_wo`). The access manager creates a product environment API key per policy version and delivers its `cloud_name`, `api_key`, `api_secret` and `cloudinary_url`, by default as `CLOUDINARY_URL`. `hush_cloudinary_access_privilege` names the product environment by `cloud_name` and grants exactly one of a built-in `role_id` or the `system_policy_ids` of a role the access manager creates. The admin roles and the API key policies are accepted. Their descriptions explain the risk: a workload can then create keys Hush never revokes, or read every key's secret. `account_id` changes only together with a new key and secret, and only while no access policy or dynamic credential uses the credential. Needs hush-am 0.34.2 or later; see the [resource documentation](docs/resources/cloudinary_access_credential.md).
+
 ### Fixed
 
 * **Rate limits without a target**: a `rate_limit` with `target_type = "group"` or `"tool"` and no `target`, on `hush_mcp_application` or `hush_api_application`, is refused at plan time. Before, the apply failed, and an application created in that apply was left tainted and replaced on the next one.
