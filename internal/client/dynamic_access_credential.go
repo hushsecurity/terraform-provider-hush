@@ -35,6 +35,7 @@ const (
 	AccessCredentialTypeKafka         AccessCredentialType = "kafka"
 	AccessCredentialTypePinot         AccessCredentialType = "pinot"
 	AccessCredentialTypeGithubApp     AccessCredentialType = "github_app"
+	AccessCredentialTypeCloudflare    AccessCredentialType = "cloudflare"
 )
 
 // Postgres
@@ -2384,4 +2385,75 @@ func UpdateGithubAppAccessCredential(ctx context.Context, c *Client, id string, 
 
 func (g GithubAppAccessCredential) statusFields() (string, string) {
 	return g.Status, g.StatusDetail
+}
+
+// Cloudflare
+
+type CloudflareAccessCredential struct {
+	ID            string               `json:"id,omitempty"`
+	Name          string               `json:"name"`
+	Description   string               `json:"description,omitempty"`
+	Type          AccessCredentialType `json:"type"`
+	Kind          string               `json:"kind,omitempty"`
+	DeploymentIDs []string             `json:"deployment_ids"`
+	SecretStoreID string               `json:"secret_store_id,omitempty"`
+	AccountID     string               `json:"account_id"`
+	Status        string               `json:"status,omitempty"`
+	StatusDetail  string               `json:"status_detail,omitempty"`
+}
+
+type CreateCloudflareAccessCredentialInput struct {
+	Name          string   `json:"name"`
+	Description   string   `json:"description,omitempty"`
+	DeploymentIDs []string `json:"deployment_ids"`
+	SecretStoreID string   `json:"secret_store_id,omitempty"`
+	AccountID     string   `json:"account_id"`
+	APIToken      string   `json:"api_token"`
+}
+
+// UpdateCloudflareAccessCredentialInput never sends null for account_id or
+// api_token: the Hush API rejects it.
+type UpdateCloudflareAccessCredentialInput struct {
+	Name          *string              `json:"name,omitempty"`
+	Description   *string              `json:"description,omitempty"`
+	SecretStoreID *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
+	AccountID     *string              `json:"account_id,omitempty"`
+	APIToken      *string              `json:"api_token,omitempty"`
+}
+
+func CreateCloudflareAccessCredential(ctx context.Context, c *Client, input *CreateCloudflareAccessCredentialInput) (*CloudflareAccessCredential, error) {
+	path := accessCredentialsEndpoint + "/cloudflare"
+	var resp CloudflareAccessCredential
+	if err := c.doRequest(ctx, http.MethodPost, path, input, &resp); err != nil {
+		return nil, err
+	}
+	if err := waitForResourceStatus(ctx, c, resp.ID, GetCloudflareAccessCredential); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+func GetCloudflareAccessCredential(ctx context.Context, c *Client, id string) (*CloudflareAccessCredential, error) {
+	path := fmt.Sprintf("%s/cloudflare/%s", accessCredentialsEndpoint, id)
+	var resp CloudflareAccessCredential
+	if err := c.doRequest(ctx, http.MethodGet, path, nil, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+func UpdateCloudflareAccessCredential(ctx context.Context, c *Client, id string, input *UpdateCloudflareAccessCredentialInput) (*CloudflareAccessCredential, error) {
+	path := fmt.Sprintf("%s/cloudflare/%s", accessCredentialsEndpoint, id)
+	var resp CloudflareAccessCredential
+	if err := c.doRequest(ctx, http.MethodPatch, path, input, &resp); err != nil {
+		return nil, err
+	}
+	if err := waitForResourceStatus(ctx, c, id, GetCloudflareAccessCredential); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+func (r CloudflareAccessCredential) statusFields() (string, string) {
+	return r.Status, r.StatusDetail
 }
