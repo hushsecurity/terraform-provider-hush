@@ -1409,3 +1409,85 @@ func UpdateGithubAppAccessPrivilege(ctx context.Context, c *Client, id string, i
 	}
 	return &resp, nil
 }
+
+// Cloudflare
+
+// CloudflareResources holds the fields of every resource type. Callers fill
+// only resources.type's own: the Hush API refuses a field of another type
+// even as false or empty, so omitempty keeps the rest out of a request.
+type CloudflareResources struct {
+	Type         string   `json:"type"`
+	Zones        []string `json:"zones,omitempty"`
+	AllZones     bool     `json:"all_zones,omitempty"`
+	Buckets      []string `json:"buckets,omitempty"`
+	AllBuckets   bool     `json:"all_buckets,omitempty"`
+	Jurisdiction string   `json:"jurisdiction,omitempty"`
+	Scripts      []string `json:"scripts,omitempty"`
+	AllScripts   bool     `json:"all_scripts,omitempty"`
+}
+
+type CloudflareGrant struct {
+	Effect           string              `json:"effect"`
+	PermissionGroups []string            `json:"permission_groups"`
+	Resources        CloudflareResources `json:"resources"`
+}
+
+// CloudflareClientIP omits an empty not_in, which the Hush API reads as none.
+type CloudflareClientIP struct {
+	In     []string `json:"in,omitempty"`
+	NotIn  []string `json:"not_in,omitempty"`
+	AllIPs bool     `json:"all_ips,omitempty"`
+}
+
+type CloudflareAccessPrivilege struct {
+	ID          string             `json:"id,omitempty"`
+	Name        string             `json:"name"`
+	Description string             `json:"description,omitempty"`
+	Type        string             `json:"type,omitempty"`
+	Grants      []CloudflareGrant  `json:"grants"`
+	ClientIP    CloudflareClientIP `json:"client_ip"`
+}
+
+type CreateCloudflareAccessPrivilegeInput struct {
+	Name        string             `json:"name"`
+	Description string             `json:"description,omitempty"`
+	Grants      []CloudflareGrant  `json:"grants"`
+	ClientIP    CloudflareClientIP `json:"client_ip"`
+}
+
+// UpdateCloudflareAccessPrivilegeInput sends grants and client_ip whole: the
+// Hush API replaces each whole and keeps an omitted one, so a removed key is
+// just absent and never needs a null.
+type UpdateCloudflareAccessPrivilegeInput struct {
+	Name        *string             `json:"name,omitempty"`
+	Description *string             `json:"description,omitempty"`
+	Grants      *[]CloudflareGrant  `json:"grants,omitempty"`
+	ClientIP    *CloudflareClientIP `json:"client_ip,omitempty"`
+}
+
+func CreateCloudflareAccessPrivilege(ctx context.Context, c *Client, input *CreateCloudflareAccessPrivilegeInput) (*CloudflareAccessPrivilege, error) {
+	path := accessPrivilegesEndpoint + "/cloudflare"
+	var resp CloudflareAccessPrivilege
+	if err := c.doRequest(ctx, http.MethodPost, path, input, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+func GetCloudflareAccessPrivilege(ctx context.Context, c *Client, id string) (*CloudflareAccessPrivilege, error) {
+	path := fmt.Sprintf("%s/cloudflare/%s", accessPrivilegesEndpoint, id)
+	var resp CloudflareAccessPrivilege
+	if err := c.doRequest(ctx, http.MethodGet, path, nil, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+func UpdateCloudflareAccessPrivilege(ctx context.Context, c *Client, id string, input *UpdateCloudflareAccessPrivilegeInput) (*CloudflareAccessPrivilege, error) {
+	path := fmt.Sprintf("%s/cloudflare/%s", accessPrivilegesEndpoint, id)
+	var resp CloudflareAccessPrivilege
+	if err := c.doRequest(ctx, http.MethodPatch, path, input, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}

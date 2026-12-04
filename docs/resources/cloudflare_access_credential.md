@@ -52,6 +52,56 @@ old version keeps its token until it is revoked, at least 4 hours after the
 next version. These tokens share the quota with the account's other tokens. Do not edit or
 delete them by hand.
 
+## Delivering the token
+
+Each policy version gets its own token, scoped by the policy's
+`hush_cloudflare_access_privilege`. The access manager generates five items:
+
+| Item                | What it is                                       |
+| ------------------- | ------------------------------------------------ |
+| `api_token`         | the token value, for Cloudflare's REST API       |
+| `account_id`        | the credential's account                         |
+| `access_key_id`     | the token ID, as the R2 S3 access key            |
+| `secret_access_key` | the R2 S3 secret key, derived from the token     |
+| `endpoint`          | the R2 S3 endpoint of the privilege's jurisdiction |
+
+This policy delivers the first two under the names wrangler, the Cloudflare
+Terraform provider and cloudflare-go read:
+
+```terraform
+# Deliver the token under the names wrangler, the Cloudflare Terraform
+# provider and cloudflare-go read
+resource "hush_access_policy" "cloudflare_example" {
+  name                 = "prod-cloudflare-dns-policy"
+  access_credential_id = hush_cloudflare_access_credential.example.id
+  access_privilege_ids = [hush_cloudflare_access_privilege.example.id]
+  deployment_ids       = [hush_deployment.example.id]
+
+  attestation_criteria {
+    type  = "k8s:ns"
+    value = "production"
+  }
+
+  env_delivery_config {
+    name = "CLOUDFLARE_API_TOKEN"
+    key  = "api_token"
+  }
+
+  env_delivery_config {
+    name = "CLOUDFLARE_ACCOUNT_ID"
+    key  = "account_id"
+  }
+}
+```
+
+The S3 items reach R2 only as far as the privilege allows. Map them when the
+workload uses R2. A delivered value replaces the pod's own value of the same
+name, so a pod that also calls AWS should not get them as `AWS_*`.
+
+**Retry the first calls.** A new token works on most of Cloudflare's API at
+once, but the cache purge endpoint and R2's S3 endpoint answer `401` for up to
+about 20 seconds. Retry a `401` at start for up to about 30 seconds.
+
 ## Changing `account_id`
 
 A new account needs a new root token in the same apply, which the plan checks.
