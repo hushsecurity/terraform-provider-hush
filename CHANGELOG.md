@@ -10,11 +10,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ### Added
 
+* **Cloudflare credentials**: `hush_cloudflare_access_credential` holds a Cloudflare `account_id` and a root account API token (`api_token` / `api_token_wo`) with the `Account API Tokens` `Edit` permission. The access manager issues a Cloudflare API token per policy version and delivers its `api_token` and `account_id`, plus the S3 `access_key_id`, `secret_access_key` and `endpoint` of the same token for R2. `hush_cloudflare_access_privilege` sets what the token may do: 1 to 10 ordered `grants`, each an `effect`, Cloudflare `permission_groups` and the `resources` of one `type` (`account`, `zones`, `r2_buckets` or `worker_scripts`), and a required `client_ip` filter. Every zone, bucket, Worker or address is always its `all_*` flag, never a missing or empty list, and the plan refuses a field of another type. `grants` and `client_ip` are sent whole, so removing a list, `not_in` or `jurisdiction` from the configuration takes effect. Workers are given by tag, not name. `account_id` changes only together with a new token, and only while no access policy or dynamic credential uses the credential. Needs hush-am 0.34.2 or later; see the [resource documentation](docs/resources/cloudflare_access_credential.md).
 * **Cross App Access**: `id_jag` on `hush_mcp_application` (and its data source) has the gateway connect users signed in with Okta to the app with an ID-JAG, with no sign-in to the app; users it fails for connect as usual. Off by default; applications with the same `name` share it, so left unset it follows theirs. `hush_mcp_catalog_entry` returns `id_jag` for servers known to take Okta ID-JAGs. Needs a Hush release with Cross App Access.
 
 ### Removed
 
-* **Breaking: `hush_cloudflare_r2_access_credential` and `hush_cloudflare_r2_access_privilege` are removed**, with their data sources, as the Hush API no longer serves the `cloudflare_r2` type. The Hush `cloudflare` type covers R2, but the provider does not manage it yet. Remove them from a configuration, and from its state with `terraform state rm`.
+* **Breaking: `hush_cloudflare_r2_access_credential` and `hush_cloudflare_r2_access_privilege` are removed**, with their data sources, as the Hush API no longer serves the `cloudflare_r2` type. The Hush `cloudflare` type covers R2: use `hush_cloudflare_access_credential` and a `hush_cloudflare_access_privilege` with an `r2_buckets` grant. Remove them from a configuration, and from its state with `terraform state rm`.
 
 ### Fixed
 
