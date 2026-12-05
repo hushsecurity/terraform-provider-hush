@@ -272,6 +272,10 @@ func validateResourceDestroyed(resource, resourcePath string) func(s *terraform.
 				_, err = client.GetPinotAccessCredential(context.Background(), c, resourceId)
 			case "pinot_access_privilege":
 				_, err = client.GetPinotAccessPrivilege(context.Background(), c, resourceId)
+			case "cloudflare_access_credential":
+				_, err = client.GetCloudflareAccessCredential(context.Background(), c, resourceId)
+			case "cloudflare_access_privilege":
+				_, err = client.GetCloudflareAccessPrivilege(context.Background(), c, resourceId)
 			default:
 				return fmt.Errorf("unknown resource type: %s", resource)
 			}
