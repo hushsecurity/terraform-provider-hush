@@ -82,6 +82,7 @@ import (
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/sendgrid_access_privilege"
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/service_agent"
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/service_agent_client_secret"
+	"github.com/hushsecurity/terraform-provider-hush/internal/provider/skill"
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/snowflake_access_credential"
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/snowflake_access_privilege"
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/sonatype_integration"
@@ -134,6 +135,7 @@ func New(version string) func() *schema.Provider {
 				"hush_resource_server":                  resource_server.Resource(),
 				"hush_service_agent":                    service_agent.Resource(),
 				"hush_service_agent_client_secret":      service_agent_client_secret.Resource(),
+				"hush_skill":                            skill.Resource(),
 				"hush_notification_channel":             notification_channel.Resource(),
 				"hush_notification_configuration":       notification_configuration.Resource(),
 				"hush_plaintext_access_credential":      plaintext_access_credential.Resource(),

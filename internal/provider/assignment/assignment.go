@@ -4,6 +4,7 @@ package assignment
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -78,9 +79,15 @@ func Schema(desc, matchDesc, sourceDesc, propertyDesc string, sources []string) 
 func listOp(op string) bool { return op == "in" || op == "nin" }
 
 // Validate holds each match of the `key` rules to what its op takes, and an
-// agent match to the one agent property heimdall knows. The schema cannot say
-// either: both depend on another member of the same block.
+// agent match to property "id". The schema cannot say either: both depend on
+// another member of the same block.
 func Validate(d *schema.ResourceDiff, key string) error {
+	return ValidateAgentProperties(d, key, "id")
+}
+
+// ValidateAgentProperties is Validate with the agent properties a match may
+// compare.
+func ValidateAgentProperties(d *schema.ResourceDiff, key string, agentProperties ...string) error {
 	if !d.NewValueKnown(key) {
 		return nil
 	}
@@ -97,7 +104,7 @@ func Validate(d *schema.ResourceDiff, key string) error {
 					continue
 				}
 				prefix := fmt.Sprintf("%s[%d].condition[%d].match[%d]", key, i, j, k)
-				if err := validateMatch(d, prefix, fmt.Sprintf("%s.%d.condition.%d.match.%d", key, i, j, k), m.(map[string]any)); err != nil {
+				if err := validateMatch(d, prefix, fmt.Sprintf("%s.%d.condition.%d.match.%d", key, i, j, k), m.(map[string]any), agentProperties); err != nil {
 					return err
 				}
 			}
@@ -106,10 +113,13 @@ func Validate(d *schema.ResourceDiff, key string) error {
 	return nil
 }
 
-func validateMatch(d *schema.ResourceDiff, prefix, key string, match map[string]any) error {
+func validateMatch(d *schema.ResourceDiff, prefix, key string, match map[string]any, agentProperties []string) error {
 	if d.NewValueKnown(key+".source") && d.NewValueKnown(key+".property") &&
-		match["source"] == "agent" && match["property"] != "id" {
-		return fmt.Errorf("%s: an agent match can only compare property %q", prefix, "id")
+		match["source"] == "agent" && !slices.Contains(agentProperties, match["property"].(string)) {
+		if len(agentProperties) == 1 {
+			return fmt.Errorf("%s: an agent match can only compare property %q", prefix, agentProperties[0])
+		}
+		return fmt.Errorf("%s: an agent match can only compare properties %q", prefix, agentProperties)
 	}
 	if !d.NewValueKnown(key+".op") || !d.NewValueKnown(key+".value") || !d.NewValueKnown(key+".values") {
 		return nil
