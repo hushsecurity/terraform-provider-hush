@@ -117,6 +117,7 @@ type AccessPolicy struct {
 	ID                  string                 `json:"id,omitempty"`
 	Name                string                 `json:"name"`
 	Description         string                 `json:"description,omitempty"`
+	Tags                []Tag                  `json:"tags,omitempty"`
 	Enabled             bool                   `json:"enabled"`
 	Priority            int                    `json:"priority"`
 	AccessCredentialID  string                 `json:"access_credential_id"`
@@ -131,6 +132,7 @@ type AccessPolicy struct {
 type CreateAccessPolicyInput struct {
 	Name                string                 `json:"name"`
 	Description         string                 `json:"description,omitempty"`
+	Tags                []Tag                  `json:"tags,omitempty"`
 	Enabled             bool                   `json:"enabled"`
 	Priority            int                    `json:"priority"`
 	AccessCredentialID  string                 `json:"access_credential_id"`
@@ -143,6 +145,7 @@ type CreateAccessPolicyInput struct {
 type UpdateAccessPolicyInput struct {
 	Name                *string                 `json:"name,omitempty"`
 	Description         *string                 `json:"description,omitempty"`
+	Tags                *[]Tag                  `json:"tags,omitempty"`
 	Enabled             *bool                   `json:"enabled,omitempty"`
 	Priority            *int                    `json:"priority,omitempty"`
 	AccessCredentialID  *string                 `json:"access_credential_id,omitempty"`

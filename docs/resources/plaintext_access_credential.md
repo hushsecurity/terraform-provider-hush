@@ -58,6 +58,7 @@ output "credential_type" {
 - `secret_store_id` (String) The ID of the secret store where this credential is saved (optional)
 - `secret_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) The secret value for the plaintext credential (write-only). This is a write-only attribute that is more secure than `secret` because Terraform will not store this value in the state file. Either `secret` or `secret_wo` must be specified.
 - `secret_wo_version` (String) Used to trigger updates for `secret_wo`. This value should be changed when the secret content changes. Can be any value (e.g., a timestamp, version number, or hash).
+- `tags` (Map of String) Tags such as `owner = "payments"`, at most 20. A key is 1-63 characters of letters, digits and `_ . -`, starting with a letter; a value is up to 63 characters, and an empty value makes a key-only tag. hush-exporter can turn them into metric labels.
 
 ### Read-Only
 

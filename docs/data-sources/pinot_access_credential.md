@@ -47,6 +47,7 @@ output "broker_url" {
 - `name` (String) The name of the Pinot access credential
 - `port` (Number) The port number of the Pinot controller (default: 9000)
 - `secret_store_id` (String) The ID of the secret store where this credential is saved (optional)
+- `tags` (Map of String) Tags such as `owner = "payments"`, at most 20. A key is 1-63 characters of letters, digits and `_ . -`, starting with a letter; a value is up to 63 characters, and an empty value makes a key-only tag. hush-exporter can turn them into metric labels.
 - `tls` (Boolean) Whether to use TLS for the Pinot controller. `broker_url` carries its own scheme. Set without `tls_ca`, it verifies neither the controller's certificate nor that of an `https` `broker_url`
 - `tls_ca` (String) The TLS CA certificate that verifies the Pinot controller and an `https` `broker_url`, in place of the system CAs, so both need certificates from it
 - `type` (String) The type of access credential

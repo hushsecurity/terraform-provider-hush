@@ -62,6 +62,7 @@ resource "hush_kafka_access_credential" "aiven" {
 - `sasl_mechanism` (String) The SASL mechanism for the Kafka connection (PLAIN, SCRAM-SHA-256, or SCRAM-SHA-512). Required when `engine` is `native`.
 - `secret_store_id` (String) The ID of the secret store where this credential is saved (optional)
 - `service_name` (String) The Aiven Kafka service name. Required when `engine` is `aiven`.
+- `tags` (Map of String) Tags such as `owner = "payments"`, at most 20. A key is 1-63 characters of letters, digits and `_ . -`, starting with a letter; a value is up to 63 characters, and an empty value makes a key-only tag. hush-exporter can turn them into metric labels.
 - `tls` (Boolean) Whether to use TLS when connecting to the Kafka brokers. Only valid when `engine` is `native`.
 - `tls_ca` (String) The TLS CA certificate for the Kafka connection. Only valid when `engine` is `native`.
 - `token` (String, Sensitive) The Aiven API token used to manage the service (required when `engine` is `aiven`).

@@ -61,5 +61,6 @@ output "ssl_mode" {
 - `secret_store_id` (String) The ID of the secret store where this credential is saved (optional)
 - `ssl_ca` (String) The SSL CA certificate for the PostgreSQL connection
 - `ssl_mode` (String) The SSL mode for the PostgreSQL connection (default: prefer)
+- `tags` (Map of String) Tags such as `owner = "payments"`, at most 20. A key is 1-63 characters of letters, digits and `_ . -`, starting with a letter; a value is up to 63 characters, and an empty value makes a key-only tag. hush-exporter can turn them into metric labels.
 - `type` (String) The type of access credential
 - `username` (String) The username for the PostgreSQL connection

@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hushsecurity/terraform-provider-hush/internal/client"
 	"github.com/hushsecurity/terraform-provider-hush/internal/credutil"
+	"github.com/hushsecurity/terraform-provider-hush/internal/resourcetags"
 	"github.com/hushsecurity/terraform-provider-hush/internal/writeonly"
 )
 
@@ -39,6 +40,7 @@ func resourceCreate(ctx context.Context, d *schema.ResourceData, meta any) diag.
 	input := &client.CreateSnowflakeAccessCredentialInput{
 		Name:          d.Get("name").(string),
 		Description:   d.Get("description").(string),
+		Tags:          resourcetags.Get(d),
 		DeploymentIDs: deploymentIDs,
 		SecretStoreID: d.Get("secret_store_id").(string),
 		Account:       d.Get("account").(string),
@@ -94,6 +96,7 @@ func resourceRead(ctx context.Context, d *schema.ResourceData, meta any) diag.Di
 	fields := map[string]any{
 		"name":            credential.Name,
 		"description":     credential.Description,
+		"tags":            resourcetags.Flatten(credential.Tags),
 		"deployment_ids":  credential.DeploymentIDs,
 		"account":         credential.Account,
 		"warehouse":       credential.Warehouse,
@@ -130,6 +133,7 @@ func resourceUpdate(ctx context.Context, d *schema.ResourceData, meta any) diag.
 		v := d.Get("description").(string)
 		input.Description = &v
 	}
+	input.Tags = resourcetags.Update(d)
 	if d.HasChange("secret_store_id") {
 		v := d.Get("secret_store_id").(string)
 		input.SecretStoreID = client.NewSecretStoreIDUpdate(v)

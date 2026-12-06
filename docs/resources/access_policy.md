@@ -440,6 +440,7 @@ resource "hush_access_policy" "github_app_example" {
 - `github_app_delivery_config` (Block List, Max: 1) GitHub App delivery configuration for the access policy. The access manager mints a GitHub App installation token for the pod, writes it to the file named by `HUSH_GITHUB_TOKEN_FILE`, configures `gh` through `GH_CONFIG_DIR` and refreshes both before the token expires. Only valid with a `github_app` access credential. The API refuses a `k8s:container-name` attestation criterion on such a policy at apply, since the token reaches every container of the pod (see [below for nested schema](#nestedblock--github_app_delivery_config))
 - `priority` (Number) The priority of the access policy, from 0 to 1000. When several policies deliver the same environment variable, file or cloud identity to a workload, the one with the higher priority wins
 - `sdk_delivery_config` (Block List, Max: 1) SDK delivery configuration for the access policy (see [below for nested schema](#nestedblock--sdk_delivery_config))
+- `tags` (Map of String) Tags such as `owner = "payments"`, at most 20. A key is 1-63 characters of letters, digits and `_ . -`, starting with a letter; a value is up to 63 characters, and an empty value makes a key-only tag. hush-exporter can turn them into metric labels.
 - `volume_delivery_config` (Block List, Max: 1) Volume mount delivery configuration for the access policy (see [below for nested schema](#nestedblock--volume_delivery_config))
 
 ### Read-Only

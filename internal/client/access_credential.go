@@ -20,6 +20,7 @@ type AccessCredential struct {
 	ID            string               `json:"id,omitempty"`
 	Name          string               `json:"name"`
 	Description   string               `json:"description,omitempty"`
+	Tags          []Tag                `json:"tags,omitempty"`
 	Type          AccessCredentialType `json:"type"`
 	DeploymentIDs []string             `json:"deployment_ids"`
 	SecretStoreID string               `json:"secret_store_id,omitempty"`
@@ -45,6 +46,7 @@ type KVAccessCredential struct {
 type CreatePlaintextAccessCredentialInput struct {
 	Name          string   `json:"name"`
 	Description   string   `json:"description,omitempty"`
+	Tags          []Tag    `json:"tags,omitempty"`
 	DeploymentIDs []string `json:"deployment_ids"`
 	SecretStoreID string   `json:"secret_store_id,omitempty"`
 	Secret        string   `json:"secret"`
@@ -53,6 +55,7 @@ type CreatePlaintextAccessCredentialInput struct {
 type CreateKVAccessCredentialInput struct {
 	Name          string   `json:"name"`
 	Description   string   `json:"description,omitempty"`
+	Tags          []Tag    `json:"tags,omitempty"`
 	DeploymentIDs []string `json:"deployment_ids"`
 	SecretStoreID string   `json:"secret_store_id,omitempty"`
 	Items         []KVItem `json:"items"`
@@ -61,6 +64,7 @@ type CreateKVAccessCredentialInput struct {
 type UpdatePlaintextAccessCredentialInput struct {
 	Name          *string              `json:"name,omitempty"`
 	Description   *string              `json:"description,omitempty"`
+	Tags          *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	Secret        *string              `json:"secret,omitempty"`
 }
@@ -68,6 +72,7 @@ type UpdatePlaintextAccessCredentialInput struct {
 type UpdateKVAccessCredentialInput struct {
 	Name          *string              `json:"name,omitempty"`
 	Description   *string              `json:"description,omitempty"`
+	Tags          *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	Items         []KVItem             `json:"items,omitempty"`
 }
@@ -185,4 +190,11 @@ func DeleteAccessCredential(ctx context.Context, c *Client, id string) error {
 		return err
 	}
 	return nil
+}
+
+// Tag is a key/value tag on an access credential or access policy; an empty
+// value is a key-only tag.
+type Tag struct {
+	Key   string `json:"key"`
+	Value string `json:"value"`
 }
