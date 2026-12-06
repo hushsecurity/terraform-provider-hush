@@ -54,6 +54,7 @@ output "tls" {
 - `name` (String) The name of the Elasticsearch access credential
 - `port` (Number) The port number of the Elasticsearch server (default: 9200)
 - `secret_store_id` (String) The ID of the secret store where this credential is saved (optional)
+- `tags` (Map of String) Tags such as `owner = "payments"`, at most 20. A key is 1-63 characters of letters, digits and `_ . -`, starting with a letter; a value is up to 63 characters, and an empty value makes a key-only tag. hush-exporter can turn them into metric labels.
 - `tls` (Boolean) Whether to use TLS for the Elasticsearch connection
 - `tls_ca` (String) The TLS CA certificate for the Elasticsearch connection
 - `type` (String) The type of access credential

@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 	"github.com/hushsecurity/terraform-provider-hush/internal/client"
+	"github.com/hushsecurity/terraform-provider-hush/internal/resourcetags"
 )
 
 const (
@@ -65,6 +66,7 @@ func AccessPolicyResourceSchema() map[string]*schema.Schema {
 			Description:  descriptionDesc,
 			ValidateFunc: validation.StringLenBetween(0, 1000),
 		},
+		"tags": resourcetags.ResourceSchema(),
 		"enabled": {
 			Type:        schema.TypeBool,
 			Optional:    true,
@@ -365,6 +367,7 @@ func AccessPolicyDataSourceSchema() map[string]*schema.Schema {
 			Computed:    true,
 			Description: descriptionDesc,
 		},
+		"tags": resourcetags.DataSourceSchema(),
 		"enabled": {
 			Type:        schema.TypeBool,
 			Computed:    true,
@@ -638,6 +641,7 @@ func setAccessPolicyFields(d *schema.ResourceData, policy *client.AccessPolicy) 
 	fields := map[string]any{
 		"name":                 policy.Name,
 		"description":          policy.Description,
+		"tags":                 resourcetags.Flatten(policy.Tags),
 		"enabled":              policy.Enabled,
 		"priority":             policy.Priority,
 		"access_credential_id": policy.AccessCredentialID,

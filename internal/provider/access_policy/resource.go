@@ -6,6 +6,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hushsecurity/terraform-provider-hush/internal/client"
+	"github.com/hushsecurity/terraform-provider-hush/internal/resourcetags"
 )
 
 const resourceDescription = "Access policy resource for managing Hush Security access policies"
@@ -42,6 +43,7 @@ func resourceAccessPolicyCreate(ctx context.Context, d *schema.ResourceData, met
 	if v, ok := d.GetOk("description"); ok {
 		input.Description = v.(string)
 	}
+	input.Tags = resourcetags.Get(d)
 
 	if v, ok := d.GetOk("access_privilege_ids"); ok {
 		input.AccessPrivilegeIDs = expandStringList(v.([]any))
@@ -72,6 +74,8 @@ func resourceAccessPolicyUpdate(ctx context.Context, d *schema.ResourceData, met
 		description := d.Get("description").(string)
 		input.Description = &description
 	}
+
+	input.Tags = resourcetags.Update(d)
 
 	if d.HasChange("enabled") {
 		enabled := d.Get("enabled").(bool)

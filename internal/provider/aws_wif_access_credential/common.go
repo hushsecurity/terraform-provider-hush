@@ -5,6 +5,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
+	"github.com/hushsecurity/terraform-provider-hush/internal/resourcetags"
 )
 
 const (
@@ -39,6 +40,7 @@ func ResourceSchema() map[string]*schema.Schema {
 		Optional:     true,
 		ValidateFunc: validation.StringLenBetween(0, 1000),
 	}
+	s["tags"] = resourcetags.ResourceSchema()
 	s["deployment_ids"] = &schema.Schema{
 		Description: deploymentIDsDesc,
 		Type:        schema.TypeList,
@@ -77,6 +79,7 @@ func DataSourceSchema() map[string]*schema.Schema {
 			Type:        schema.TypeString,
 			Computed:    true,
 		},
+		"tags": resourcetags.DataSourceSchema(),
 		"deployment_ids": {
 			Description: deploymentIDsDesc,
 			Type:        schema.TypeList,

@@ -72,6 +72,7 @@ output "tls" {
 - `secret_store_id` (String) The ID of the secret store where this credential is saved (optional)
 - `service_name` (String) The Aiven Valkey service name. Required when `engine` is `aiven`.
 - `subscription_id` (String) The Azure subscription ID (lowercase UUID) that contains the Managed Redis cluster. Required and only valid when `engine` is `azure_managed_redis`.
+- `tags` (Map of String) Tags such as `owner = "payments"`, at most 20. A key is 1-63 characters of letters, digits and `_ . -`, starting with a letter; a value is up to 63 characters, and an empty value makes a key-only tag. hush-exporter can turn them into metric labels.
 - `tenant_id` (String) The Azure tenant ID (lowercase UUID) of the directory that owns the Managed Redis cluster. Required and only valid when `engine` is `azure_managed_redis`.
 - `tls` (Boolean) Whether to use TLS for the Redis connection. Only valid when `engine` is `redis`, `elasticache` or `redis_cloud`.
 - `tls_ca` (String) The TLS CA certificate for the Redis connection. Only valid when `engine` is `redis`, `elasticache` or `redis_cloud`.

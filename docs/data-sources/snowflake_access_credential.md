@@ -61,6 +61,7 @@ output "auth_method" {
 - `role` (String) The Snowflake role name for the root connection
 - `schema` (String) The Snowflake schema name (default: PUBLIC)
 - `secret_store_id` (String) The ID of the secret store where this credential is saved (optional)
+- `tags` (Map of String) Tags such as `owner = "payments"`, at most 20. A key is 1-63 characters of letters, digits and `_ . -`, starting with a letter; a value is up to 63 characters, and an empty value makes a key-only tag. hush-exporter can turn them into metric labels.
 - `type` (String) The type of access credential
 - `username` (String) The username for the Snowflake connection
 - `warehouse` (String) The Snowflake warehouse name

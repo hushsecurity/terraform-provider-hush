@@ -64,6 +64,7 @@ output "tls" {
 - `name` (String) The name of the RabbitMQ access credential
 - `port` (Number) The RabbitMQ AMQP port (default: 5672)
 - `secret_store_id` (String) The ID of the secret store where this credential is saved (optional)
+- `tags` (Map of String) Tags such as `owner = "payments"`, at most 20. A key is 1-63 characters of letters, digits and `_ . -`, starting with a letter; a value is up to 63 characters, and an empty value makes a key-only tag. hush-exporter can turn them into metric labels.
 - `tls` (Boolean) Whether to use TLS
 - `tls_ca` (String, Sensitive) The TLS CA certificate
 - `type` (String) The type of access credential

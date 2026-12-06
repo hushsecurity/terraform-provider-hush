@@ -42,6 +42,7 @@ resource "hush_grok_access_credential" "example" {
 - `api_key_wo_version` (String) Used to trigger updates for `api_key_wo`. This value should be changed when the API key content changes. Can be any value (e.g., a timestamp, version number, or hash).
 - `description` (String) The description of the Grok access credential
 - `secret_store_id` (String) The ID of the secret store where this credential is saved (optional)
+- `tags` (Map of String) Tags such as `owner = "payments"`, at most 20. A key is 1-63 characters of letters, digits and `_ . -`, starting with a letter; a value is up to 63 characters, and an empty value makes a key-only tag. hush-exporter can turn them into metric labels.
 
 ### Read-Only
 

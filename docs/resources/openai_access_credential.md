@@ -42,6 +42,7 @@ resource "hush_openai_access_credential" "example" {
 - `description` (String) The description of the OpenAI access credential
 - `project_id` (String) The OpenAI project ID (must start with 'proj_')
 - `secret_store_id` (String) The ID of the secret store where this credential is saved (optional)
+- `tags` (Map of String) Tags such as `owner = "payments"`, at most 20. A key is 1-63 characters of letters, digits and `_ . -`, starting with a letter; a value is up to 63 characters, and an empty value makes a key-only tag. hush-exporter can turn them into metric labels.
 
 ### Read-Only
 

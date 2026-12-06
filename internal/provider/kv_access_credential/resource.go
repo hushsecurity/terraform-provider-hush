@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hushsecurity/terraform-provider-hush/internal/client"
 	"github.com/hushsecurity/terraform-provider-hush/internal/credutil"
+	"github.com/hushsecurity/terraform-provider-hush/internal/resourcetags"
 )
 
 func Resource() *schema.Resource {
@@ -51,6 +52,7 @@ func kvAccessCredentialCreate(ctx context.Context, d *schema.ResourceData, meta 
 	input := &client.CreateKVAccessCredentialInput{
 		Name:          d.Get("name").(string),
 		Description:   d.Get("description").(string),
+		Tags:          resourcetags.Get(d),
 		DeploymentIDs: deploymentIDs,
 		SecretStoreID: d.Get("secret_store_id").(string),
 		Items:         items,
@@ -98,6 +100,9 @@ func kvAccessCredentialRead(ctx context.Context, d *schema.ResourceData, meta an
 	if err := d.Set("description", credential.Description); err != nil {
 		return diag.FromErr(err)
 	}
+	if err := d.Set("tags", resourcetags.Flatten(credential.Tags)); err != nil {
+		return diag.FromErr(err)
+	}
 	if err := d.Set("deployment_ids", credential.DeploymentIDs); err != nil {
 		return diag.FromErr(err)
 	}
@@ -129,6 +134,8 @@ func kvAccessCredentialUpdate(ctx context.Context, d *schema.ResourceData, meta 
 		description := d.Get("description").(string)
 		input.Description = &description
 	}
+
+	input.Tags = resourcetags.Update(d)
 
 	if d.HasChange("secret_store_id") {
 		secretStoreID := d.Get("secret_store_id").(string)

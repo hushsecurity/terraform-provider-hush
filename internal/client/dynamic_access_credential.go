@@ -44,6 +44,7 @@ type PostgresAccessCredential struct {
 	ID            string               `json:"id,omitempty"`
 	Name          string               `json:"name"`
 	Description   string               `json:"description,omitempty"`
+	Tags          []Tag                `json:"tags,omitempty"`
 	Type          AccessCredentialType `json:"type"`
 	Kind          string               `json:"kind,omitempty"`
 	DeploymentIDs []string             `json:"deployment_ids"`
@@ -61,6 +62,7 @@ type PostgresAccessCredential struct {
 type CreatePostgresAccessCredentialInput struct {
 	Name          string   `json:"name"`
 	Description   string   `json:"description,omitempty"`
+	Tags          []Tag    `json:"tags,omitempty"`
 	DeploymentIDs []string `json:"deployment_ids"`
 	SecretStoreID string   `json:"secret_store_id,omitempty"`
 	DBName        string   `json:"db_name"`
@@ -75,6 +77,7 @@ type CreatePostgresAccessCredentialInput struct {
 type UpdatePostgresAccessCredentialInput struct {
 	Name          *string              `json:"name,omitempty"`
 	Description   *string              `json:"description,omitempty"`
+	Tags          *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	DBName        *string              `json:"db_name,omitempty"`
 	Host          *string              `json:"host,omitempty"`
@@ -128,6 +131,7 @@ type MongoDBAccessCredential struct {
 	ID            string               `json:"id,omitempty"`
 	Name          string               `json:"name"`
 	Description   string               `json:"description,omitempty"`
+	Tags          []Tag                `json:"tags,omitempty"`
 	Type          AccessCredentialType `json:"type"`
 	Kind          string               `json:"kind,omitempty"`
 	DeploymentIDs []string             `json:"deployment_ids"`
@@ -146,6 +150,7 @@ type MongoDBAccessCredential struct {
 type CreateMongoDBAccessCredentialInput struct {
 	Name          string   `json:"name"`
 	Description   string   `json:"description,omitempty"`
+	Tags          []Tag    `json:"tags,omitempty"`
 	DeploymentIDs []string `json:"deployment_ids"`
 	SecretStoreID string   `json:"secret_store_id,omitempty"`
 	DBName        string   `json:"db_name"`
@@ -161,6 +166,7 @@ type CreateMongoDBAccessCredentialInput struct {
 type UpdateMongoDBAccessCredentialInput struct {
 	Name          *string              `json:"name,omitempty"`
 	Description   *string              `json:"description,omitempty"`
+	Tags          *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	DBName        *string              `json:"db_name,omitempty"`
 	Host          *string              `json:"host,omitempty"`
@@ -215,6 +221,7 @@ type MongoDBAtlasAccessCredential struct {
 	ID            string               `json:"id,omitempty"`
 	Name          string               `json:"name"`
 	Description   string               `json:"description,omitempty"`
+	Tags          []Tag                `json:"tags,omitempty"`
 	Type          AccessCredentialType `json:"type"`
 	Kind          string               `json:"kind,omitempty"`
 	DeploymentIDs []string             `json:"deployment_ids"`
@@ -231,6 +238,7 @@ type MongoDBAtlasAccessCredential struct {
 type CreateMongoDBAtlasAccessCredentialInput struct {
 	Name          string   `json:"name"`
 	Description   string   `json:"description,omitempty"`
+	Tags          []Tag    `json:"tags,omitempty"`
 	DeploymentIDs []string `json:"deployment_ids"`
 	SecretStoreID string   `json:"secret_store_id,omitempty"`
 	GroupID       string   `json:"group_id"`
@@ -245,6 +253,7 @@ type CreateMongoDBAtlasAccessCredentialInput struct {
 type UpdateMongoDBAtlasAccessCredentialInput struct {
 	Name          *string              `json:"name,omitempty"`
 	Description   *string              `json:"description,omitempty"`
+	Tags          *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	GroupID       *string              `json:"group_id,omitempty"`
 	DBName        *string              `json:"db_name,omitempty"`
@@ -298,6 +307,7 @@ type MySQLAccessCredential struct {
 	ID            string               `json:"id,omitempty"`
 	Name          string               `json:"name"`
 	Description   string               `json:"description,omitempty"`
+	Tags          []Tag                `json:"tags,omitempty"`
 	Type          AccessCredentialType `json:"type"`
 	Kind          string               `json:"kind,omitempty"`
 	DeploymentIDs []string             `json:"deployment_ids"`
@@ -315,6 +325,7 @@ type MySQLAccessCredential struct {
 type CreateMySQLAccessCredentialInput struct {
 	Name          string   `json:"name"`
 	Description   string   `json:"description,omitempty"`
+	Tags          []Tag    `json:"tags,omitempty"`
 	DeploymentIDs []string `json:"deployment_ids"`
 	SecretStoreID string   `json:"secret_store_id,omitempty"`
 	DBName        string   `json:"db_name"`
@@ -329,6 +340,7 @@ type CreateMySQLAccessCredentialInput struct {
 type UpdateMySQLAccessCredentialInput struct {
 	Name          *string              `json:"name,omitempty"`
 	Description   *string              `json:"description,omitempty"`
+	Tags          *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	DBName        *string              `json:"db_name,omitempty"`
 	Host          *string              `json:"host,omitempty"`
@@ -382,6 +394,7 @@ type MariaDBAccessCredential struct {
 	ID            string               `json:"id,omitempty"`
 	Name          string               `json:"name"`
 	Description   string               `json:"description,omitempty"`
+	Tags          []Tag                `json:"tags,omitempty"`
 	Type          AccessCredentialType `json:"type"`
 	Kind          string               `json:"kind,omitempty"`
 	DeploymentIDs []string             `json:"deployment_ids"`
@@ -399,6 +412,7 @@ type MariaDBAccessCredential struct {
 type CreateMariaDBAccessCredentialInput struct {
 	Name          string   `json:"name"`
 	Description   string   `json:"description,omitempty"`
+	Tags          []Tag    `json:"tags,omitempty"`
 	DeploymentIDs []string `json:"deployment_ids"`
 	SecretStoreID string   `json:"secret_store_id,omitempty"`
 	DBName        string   `json:"db_name"`
@@ -413,6 +427,7 @@ type CreateMariaDBAccessCredentialInput struct {
 type UpdateMariaDBAccessCredentialInput struct {
 	Name          *string              `json:"name,omitempty"`
 	Description   *string              `json:"description,omitempty"`
+	Tags          *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	DBName        *string              `json:"db_name,omitempty"`
 	Host          *string              `json:"host,omitempty"`
@@ -466,6 +481,7 @@ type OpenAIAccessCredential struct {
 	ID            string               `json:"id,omitempty"`
 	Name          string               `json:"name"`
 	Description   string               `json:"description,omitempty"`
+	Tags          []Tag                `json:"tags,omitempty"`
 	Type          AccessCredentialType `json:"type"`
 	Kind          string               `json:"kind,omitempty"`
 	DeploymentIDs []string             `json:"deployment_ids"`
@@ -478,6 +494,7 @@ type OpenAIAccessCredential struct {
 type CreateOpenAIAccessCredentialInput struct {
 	Name          string   `json:"name"`
 	Description   string   `json:"description,omitempty"`
+	Tags          []Tag    `json:"tags,omitempty"`
 	DeploymentIDs []string `json:"deployment_ids"`
 	SecretStoreID string   `json:"secret_store_id,omitempty"`
 	APIKey        string   `json:"api_key"`
@@ -487,6 +504,7 @@ type CreateOpenAIAccessCredentialInput struct {
 type UpdateOpenAIAccessCredentialInput struct {
 	Name          *string              `json:"name,omitempty"`
 	Description   *string              `json:"description,omitempty"`
+	Tags          *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	APIKey        *string              `json:"api_key,omitempty"`
 	ProjectID     *string              `json:"project_id,omitempty"`
@@ -535,6 +553,7 @@ type GeminiAccessCredential struct {
 	ID            string               `json:"id,omitempty"`
 	Name          string               `json:"name"`
 	Description   string               `json:"description,omitempty"`
+	Tags          []Tag                `json:"tags,omitempty"`
 	Type          AccessCredentialType `json:"type"`
 	Kind          string               `json:"kind,omitempty"`
 	DeploymentIDs []string             `json:"deployment_ids"`
@@ -547,6 +566,7 @@ type GeminiAccessCredential struct {
 type CreateGeminiAccessCredentialInput struct {
 	Name              string   `json:"name"`
 	Description       string   `json:"description,omitempty"`
+	Tags              []Tag    `json:"tags,omitempty"`
 	DeploymentIDs     []string `json:"deployment_ids"`
 	SecretStoreID     string   `json:"secret_store_id,omitempty"`
 	ServiceAccountKey string   `json:"service_account_key,omitempty"`
@@ -556,6 +576,7 @@ type CreateGeminiAccessCredentialInput struct {
 type UpdateGeminiAccessCredentialInput struct {
 	Name              *string              `json:"name,omitempty"`
 	Description       *string              `json:"description,omitempty"`
+	Tags              *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID     *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	ServiceAccountKey *string              `json:"service_account_key,omitempty"`
 	ProjectID         *string              `json:"project_id,omitempty"`
@@ -604,6 +625,7 @@ type GrokAccessCredential struct {
 	ID            string               `json:"id,omitempty"`
 	Name          string               `json:"name"`
 	Description   string               `json:"description,omitempty"`
+	Tags          []Tag                `json:"tags,omitempty"`
 	Type          AccessCredentialType `json:"type"`
 	Kind          string               `json:"kind,omitempty"`
 	DeploymentIDs []string             `json:"deployment_ids"`
@@ -616,6 +638,7 @@ type GrokAccessCredential struct {
 type CreateGrokAccessCredentialInput struct {
 	Name          string   `json:"name"`
 	Description   string   `json:"description,omitempty"`
+	Tags          []Tag    `json:"tags,omitempty"`
 	DeploymentIDs []string `json:"deployment_ids"`
 	SecretStoreID string   `json:"secret_store_id,omitempty"`
 	APIKey        string   `json:"api_key"`
@@ -625,6 +648,7 @@ type CreateGrokAccessCredentialInput struct {
 type UpdateGrokAccessCredentialInput struct {
 	Name          *string              `json:"name,omitempty"`
 	Description   *string              `json:"description,omitempty"`
+	Tags          *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	APIKey        *string              `json:"api_key,omitempty"`
 	TeamID        *string              `json:"team_id,omitempty"`
@@ -673,6 +697,7 @@ type RedisAccessCredential struct {
 	ID              string               `json:"id,omitempty"`
 	Name            string               `json:"name"`
 	Description     string               `json:"description,omitempty"`
+	Tags            []Tag                `json:"tags,omitempty"`
 	Type            AccessCredentialType `json:"type"`
 	Kind            string               `json:"kind,omitempty"`
 	DeploymentIDs   []string             `json:"deployment_ids"`
@@ -710,6 +735,7 @@ type RedisAccessCredential struct {
 type CreateRedisAccessCredentialInput struct {
 	Name          string   `json:"name"`
 	Description   string   `json:"description,omitempty"`
+	Tags          []Tag    `json:"tags,omitempty"`
 	DeploymentIDs []string `json:"deployment_ids"`
 	SecretStoreID string   `json:"secret_store_id,omitempty"`
 	// host carries omitempty so the aiven engine, which resolves the endpoint
@@ -751,6 +777,7 @@ type CreateRedisAccessCredentialInput struct {
 type UpdateRedisAccessCredentialInput struct {
 	Name            *string              `json:"name,omitempty"`
 	Description     *string              `json:"description,omitempty"`
+	Tags            *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID   *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	Host            *string              `json:"host,omitempty"`
 	Port            *int                 `json:"port,omitempty"`
@@ -827,6 +854,7 @@ type BedrockAccessCredential struct {
 	ID                     string               `json:"id,omitempty"`
 	Name                   string               `json:"name"`
 	Description            string               `json:"description,omitempty"`
+	Tags                   []Tag                `json:"tags,omitempty"`
 	Type                   AccessCredentialType `json:"type"`
 	Kind                   string               `json:"kind,omitempty"`
 	DeploymentIDs          []string             `json:"deployment_ids"`
@@ -841,6 +869,7 @@ type BedrockAccessCredential struct {
 type CreateBedrockAccessCredentialInput struct {
 	Name            string   `json:"name"`
 	Description     string   `json:"description,omitempty"`
+	Tags            []Tag    `json:"tags,omitempty"`
 	DeploymentIDs   []string `json:"deployment_ids"`
 	SecretStoreID   string   `json:"secret_store_id,omitempty"`
 	Region          string   `json:"region"`
@@ -851,6 +880,7 @@ type CreateBedrockAccessCredentialInput struct {
 type UpdateBedrockAccessCredentialInput struct {
 	Name            *string              `json:"name,omitempty"`
 	Description     *string              `json:"description,omitempty"`
+	Tags            *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID   *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	Region          *string              `json:"region,omitempty"`
 	AccessKeyID     *string              `json:"access_key_id,omitempty"`
@@ -900,6 +930,7 @@ type ApigeeAccessCredential struct {
 	ID                     string               `json:"id,omitempty"`
 	Name                   string               `json:"name"`
 	Description            string               `json:"description,omitempty"`
+	Tags                   []Tag                `json:"tags,omitempty"`
 	Type                   AccessCredentialType `json:"type"`
 	Kind                   string               `json:"kind,omitempty"`
 	DeploymentIDs          []string             `json:"deployment_ids"`
@@ -912,6 +943,7 @@ type ApigeeAccessCredential struct {
 type CreateApigeeAccessCredentialInput struct {
 	Name              string   `json:"name"`
 	Description       string   `json:"description,omitempty"`
+	Tags              []Tag    `json:"tags,omitempty"`
 	DeploymentIDs     []string `json:"deployment_ids"`
 	SecretStoreID     string   `json:"secret_store_id,omitempty"`
 	ServiceAccountKey *string  `json:"service_account_key,omitempty"`
@@ -920,6 +952,7 @@ type CreateApigeeAccessCredentialInput struct {
 type UpdateApigeeAccessCredentialInput struct {
 	Name              *string              `json:"name,omitempty"`
 	Description       *string              `json:"description,omitempty"`
+	Tags              *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID     *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	ServiceAccountKey *string              `json:"service_account_key,omitempty"`
 }
@@ -967,6 +1000,7 @@ type ElasticsearchAccessCredential struct {
 	ID            string               `json:"id,omitempty"`
 	Name          string               `json:"name"`
 	Description   string               `json:"description,omitempty"`
+	Tags          []Tag                `json:"tags,omitempty"`
 	Type          AccessCredentialType `json:"type"`
 	Kind          string               `json:"kind,omitempty"`
 	DeploymentIDs []string             `json:"deployment_ids"`
@@ -983,6 +1017,7 @@ type ElasticsearchAccessCredential struct {
 type CreateElasticsearchAccessCredentialInput struct {
 	Name          string   `json:"name"`
 	Description   string   `json:"description,omitempty"`
+	Tags          []Tag    `json:"tags,omitempty"`
 	DeploymentIDs []string `json:"deployment_ids"`
 	SecretStoreID string   `json:"secret_store_id,omitempty"`
 	Host          string   `json:"host"`
@@ -996,6 +1031,7 @@ type CreateElasticsearchAccessCredentialInput struct {
 type UpdateElasticsearchAccessCredentialInput struct {
 	Name          *string              `json:"name,omitempty"`
 	Description   *string              `json:"description,omitempty"`
+	Tags          *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	Host          *string              `json:"host,omitempty"`
 	Port          *int                 `json:"port,omitempty"`
@@ -1048,6 +1084,7 @@ type RabbitmqAccessCredential struct {
 	ID             string               `json:"id,omitempty"`
 	Name           string               `json:"name"`
 	Description    string               `json:"description,omitempty"`
+	Tags           []Tag                `json:"tags,omitempty"`
 	Type           AccessCredentialType `json:"type"`
 	Kind           string               `json:"kind,omitempty"`
 	DeploymentIDs  []string             `json:"deployment_ids"`
@@ -1067,6 +1104,7 @@ type RabbitmqAccessCredential struct {
 type CreateRabbitmqAccessCredentialInput struct {
 	Name           string   `json:"name"`
 	Description    string   `json:"description,omitempty"`
+	Tags           []Tag    `json:"tags,omitempty"`
 	DeploymentIDs  []string `json:"deployment_ids"`
 	SecretStoreID  string   `json:"secret_store_id,omitempty"`
 	Host           string   `json:"host"`
@@ -1083,6 +1121,7 @@ type CreateRabbitmqAccessCredentialInput struct {
 type UpdateRabbitmqAccessCredentialInput struct {
 	Name           *string              `json:"name,omitempty"`
 	Description    *string              `json:"description,omitempty"`
+	Tags           *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID  *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	Host           *string              `json:"host,omitempty"`
 	Port           *int                 `json:"port,omitempty"`
@@ -1138,6 +1177,7 @@ type GCPSAAccessCredential struct {
 	ID            string               `json:"id,omitempty"`
 	Name          string               `json:"name"`
 	Description   string               `json:"description,omitempty"`
+	Tags          []Tag                `json:"tags,omitempty"`
 	Type          AccessCredentialType `json:"type"`
 	Kind          string               `json:"kind,omitempty"`
 	DeploymentIDs []string             `json:"deployment_ids"`
@@ -1149,6 +1189,7 @@ type GCPSAAccessCredential struct {
 type CreateGCPSAAccessCredentialInput struct {
 	Name              string   `json:"name"`
 	Description       string   `json:"description,omitempty"`
+	Tags              []Tag    `json:"tags,omitempty"`
 	DeploymentIDs     []string `json:"deployment_ids"`
 	SecretStoreID     string   `json:"secret_store_id,omitempty"`
 	ServiceAccountKey string   `json:"service_account_key,omitempty"`
@@ -1157,6 +1198,7 @@ type CreateGCPSAAccessCredentialInput struct {
 type UpdateGCPSAAccessCredentialInput struct {
 	Name              *string              `json:"name,omitempty"`
 	Description       *string              `json:"description,omitempty"`
+	Tags              *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID     *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	ServiceAccountKey *string              `json:"service_account_key,omitempty"`
 }
@@ -1204,6 +1246,7 @@ type AzureAppAccessCredential struct {
 	ID            string               `json:"id,omitempty"`
 	Name          string               `json:"name"`
 	Description   string               `json:"description,omitempty"`
+	Tags          []Tag                `json:"tags,omitempty"`
 	Type          AccessCredentialType `json:"type"`
 	Kind          string               `json:"kind,omitempty"`
 	DeploymentIDs []string             `json:"deployment_ids"`
@@ -1217,6 +1260,7 @@ type AzureAppAccessCredential struct {
 type CreateAzureAppAccessCredentialInput struct {
 	Name          string   `json:"name"`
 	Description   string   `json:"description,omitempty"`
+	Tags          []Tag    `json:"tags,omitempty"`
 	DeploymentIDs []string `json:"deployment_ids"`
 	SecretStoreID string   `json:"secret_store_id,omitempty"`
 	TenantID      string   `json:"tenant_id"`
@@ -1227,6 +1271,7 @@ type CreateAzureAppAccessCredentialInput struct {
 type UpdateAzureAppAccessCredentialInput struct {
 	Name          *string              `json:"name,omitempty"`
 	Description   *string              `json:"description,omitempty"`
+	Tags          *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	TenantID      *string              `json:"tenant_id,omitempty"`
 	ClientID      *string              `json:"client_id,omitempty"`
@@ -1276,6 +1321,7 @@ type AWSAccessKeyAccessCredential struct {
 	ID                 string               `json:"id,omitempty"`
 	Name               string               `json:"name"`
 	Description        string               `json:"description,omitempty"`
+	Tags               []Tag                `json:"tags,omitempty"`
 	Type               AccessCredentialType `json:"type"`
 	Kind               string               `json:"kind,omitempty"`
 	DeploymentIDs      []string             `json:"deployment_ids"`
@@ -1289,6 +1335,7 @@ type AWSAccessKeyAccessCredential struct {
 type CreateAWSAccessKeyAccessCredentialInput struct {
 	Name               string   `json:"name"`
 	Description        string   `json:"description,omitempty"`
+	Tags               []Tag    `json:"tags,omitempty"`
 	DeploymentIDs      []string `json:"deployment_ids"`
 	SecretStoreID      string   `json:"secret_store_id,omitempty"`
 	AccessKeyID        string   `json:"access_key_id"`
@@ -1299,6 +1346,7 @@ type CreateAWSAccessKeyAccessCredentialInput struct {
 type UpdateAWSAccessKeyAccessCredentialInput struct {
 	Name               *string              `json:"name,omitempty"`
 	Description        *string              `json:"description,omitempty"`
+	Tags               *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID      *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	AccessKeyID        *string              `json:"access_key_id,omitempty"`
 	SecretAccessKey    *string              `json:"secret_access_key,omitempty"`
@@ -1348,6 +1396,7 @@ type TwilioAccessCredential struct {
 	ID            string               `json:"id,omitempty"`
 	Name          string               `json:"name"`
 	Description   string               `json:"description,omitempty"`
+	Tags          []Tag                `json:"tags,omitempty"`
 	Type          AccessCredentialType `json:"type"`
 	Kind          string               `json:"kind,omitempty"`
 	DeploymentIDs []string             `json:"deployment_ids"`
@@ -1361,6 +1410,7 @@ type TwilioAccessCredential struct {
 type CreateTwilioAccessCredentialInput struct {
 	Name          string   `json:"name"`
 	Description   string   `json:"description,omitempty"`
+	Tags          []Tag    `json:"tags,omitempty"`
 	DeploymentIDs []string `json:"deployment_ids"`
 	SecretStoreID string   `json:"secret_store_id,omitempty"`
 	AccountSID    string   `json:"account_sid"`
@@ -1371,6 +1421,7 @@ type CreateTwilioAccessCredentialInput struct {
 type UpdateTwilioAccessCredentialInput struct {
 	Name          *string              `json:"name,omitempty"`
 	Description   *string              `json:"description,omitempty"`
+	Tags          *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	AccountSID    *string              `json:"account_sid,omitempty"`
 	APIKeySID     *string              `json:"api_key_sid,omitempty"`
@@ -1420,6 +1471,7 @@ type SnowflakeAccessCredential struct {
 	ID            string               `json:"id,omitempty"`
 	Name          string               `json:"name"`
 	Description   string               `json:"description,omitempty"`
+	Tags          []Tag                `json:"tags,omitempty"`
 	Type          AccessCredentialType `json:"type"`
 	Kind          string               `json:"kind,omitempty"`
 	DeploymentIDs []string             `json:"deployment_ids"`
@@ -1438,6 +1490,7 @@ type SnowflakeAccessCredential struct {
 type CreateSnowflakeAccessCredentialInput struct {
 	Name          string   `json:"name"`
 	Description   string   `json:"description,omitempty"`
+	Tags          []Tag    `json:"tags,omitempty"`
 	DeploymentIDs []string `json:"deployment_ids"`
 	SecretStoreID string   `json:"secret_store_id,omitempty"`
 	Account       string   `json:"account"`
@@ -1454,6 +1507,7 @@ type CreateSnowflakeAccessCredentialInput struct {
 type UpdateSnowflakeAccessCredentialInput struct {
 	Name          *string              `json:"name,omitempty"`
 	Description   *string              `json:"description,omitempty"`
+	Tags          *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	Account       *string              `json:"account,omitempty"`
 	Warehouse     *string              `json:"warehouse,omitempty"`
@@ -1509,6 +1563,7 @@ type AwsWifAccessCredential struct {
 	ID            string               `json:"id,omitempty"`
 	Name          string               `json:"name"`
 	Description   string               `json:"description,omitempty"`
+	Tags          []Tag                `json:"tags,omitempty"`
 	Type          AccessCredentialType `json:"type"`
 	Kind          string               `json:"kind,omitempty"`
 	DeploymentIDs []string             `json:"deployment_ids"`
@@ -1522,6 +1577,7 @@ type AwsWifAccessCredential struct {
 type CreateAwsWifAccessCredentialInput struct {
 	Name          string   `json:"name"`
 	Description   string   `json:"description,omitempty"`
+	Tags          []Tag    `json:"tags,omitempty"`
 	DeploymentIDs []string `json:"deployment_ids"`
 	SecretStoreID string   `json:"secret_store_id,omitempty"`
 }
@@ -1529,6 +1585,7 @@ type CreateAwsWifAccessCredentialInput struct {
 type UpdateAwsWifAccessCredentialInput struct {
 	Name          *string              `json:"name,omitempty"`
 	Description   *string              `json:"description,omitempty"`
+	Tags          *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	DeploymentIDs []string             `json:"deployment_ids,omitempty"`
 }
@@ -1576,6 +1633,7 @@ type GitlabAccessCredential struct {
 	ID            string               `json:"id,omitempty"`
 	Name          string               `json:"name"`
 	Description   string               `json:"description,omitempty"`
+	Tags          []Tag                `json:"tags,omitempty"`
 	Type          AccessCredentialType `json:"type"`
 	Kind          string               `json:"kind,omitempty"`
 	DeploymentIDs []string             `json:"deployment_ids"`
@@ -1590,6 +1648,7 @@ type GitlabAccessCredential struct {
 type CreateGitlabAccessCredentialInput struct {
 	Name          string   `json:"name"`
 	Description   string   `json:"description,omitempty"`
+	Tags          []Tag    `json:"tags,omitempty"`
 	DeploymentIDs []string `json:"deployment_ids"`
 	SecretStoreID string   `json:"secret_store_id,omitempty"`
 	Token         string   `json:"token"`
@@ -1601,6 +1660,7 @@ type CreateGitlabAccessCredentialInput struct {
 type UpdateGitlabAccessCredentialInput struct {
 	Name          *string              `json:"name,omitempty"`
 	Description   *string              `json:"description,omitempty"`
+	Tags          *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	Token         *string              `json:"token,omitempty"`
 	BaseURL       *string              `json:"base_url,omitempty"`
@@ -1651,6 +1711,7 @@ type GcpWifAccessCredential struct {
 	ID                 string               `json:"id,omitempty"`
 	Name               string               `json:"name"`
 	Description        string               `json:"description,omitempty"`
+	Tags               []Tag                `json:"tags,omitempty"`
 	Type               AccessCredentialType `json:"type"`
 	Kind               string               `json:"kind,omitempty"`
 	DeploymentIDs      []string             `json:"deployment_ids"`
@@ -1667,6 +1728,7 @@ type GcpWifAccessCredential struct {
 type CreateGcpWifAccessCredentialInput struct {
 	Name               string   `json:"name"`
 	Description        string   `json:"description,omitempty"`
+	Tags               []Tag    `json:"tags,omitempty"`
 	DeploymentIDs      []string `json:"deployment_ids"`
 	SecretStoreID      string   `json:"secret_store_id,omitempty"`
 	ProjectNumber      string   `json:"project_number"`
@@ -1678,6 +1740,7 @@ type CreateGcpWifAccessCredentialInput struct {
 type UpdateGcpWifAccessCredentialInput struct {
 	Name               *string              `json:"name,omitempty"`
 	Description        *string              `json:"description,omitempty"`
+	Tags               *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID      *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	DeploymentIDs      []string             `json:"deployment_ids,omitempty"`
 	ProjectNumber      *string              `json:"project_number,omitempty"`
@@ -1729,6 +1792,7 @@ type AzureWifAccessCredential struct {
 	ID            string               `json:"id,omitempty"`
 	Name          string               `json:"name"`
 	Description   string               `json:"description,omitempty"`
+	Tags          []Tag                `json:"tags,omitempty"`
 	Type          AccessCredentialType `json:"type"`
 	Kind          string               `json:"kind,omitempty"`
 	DeploymentIDs []string             `json:"deployment_ids"`
@@ -1742,6 +1806,7 @@ type AzureWifAccessCredential struct {
 type CreateAzureWifAccessCredentialInput struct {
 	Name          string   `json:"name"`
 	Description   string   `json:"description,omitempty"`
+	Tags          []Tag    `json:"tags,omitempty"`
 	DeploymentIDs []string `json:"deployment_ids"`
 	SecretStoreID string   `json:"secret_store_id,omitempty"`
 }
@@ -1749,6 +1814,7 @@ type CreateAzureWifAccessCredentialInput struct {
 type UpdateAzureWifAccessCredentialInput struct {
 	Name          *string              `json:"name,omitempty"`
 	Description   *string              `json:"description,omitempty"`
+	Tags          *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	DeploymentIDs []string             `json:"deployment_ids,omitempty"`
 }
@@ -1796,6 +1862,7 @@ type DatadogAccessCredential struct {
 	ID            string               `json:"id,omitempty"`
 	Name          string               `json:"name"`
 	Description   string               `json:"description,omitempty"`
+	Tags          []Tag                `json:"tags,omitempty"`
 	Type          AccessCredentialType `json:"type"`
 	Kind          string               `json:"kind,omitempty"`
 	DeploymentIDs []string             `json:"deployment_ids"`
@@ -1808,6 +1875,7 @@ type DatadogAccessCredential struct {
 type CreateDatadogAccessCredentialInput struct {
 	Name          string   `json:"name"`
 	Description   string   `json:"description,omitempty"`
+	Tags          []Tag    `json:"tags,omitempty"`
 	DeploymentIDs []string `json:"deployment_ids"`
 	SecretStoreID string   `json:"secret_store_id,omitempty"`
 	APIKey        string   `json:"api_key"`
@@ -1818,6 +1886,7 @@ type CreateDatadogAccessCredentialInput struct {
 type UpdateDatadogAccessCredentialInput struct {
 	Name          *string              `json:"name,omitempty"`
 	Description   *string              `json:"description,omitempty"`
+	Tags          *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	APIKey        *string              `json:"api_key,omitempty"`
 	AppKey        *string              `json:"app_key,omitempty"`
@@ -1867,6 +1936,7 @@ type SalesforceAccessCredential struct {
 	ID            string               `json:"id,omitempty"`
 	Name          string               `json:"name"`
 	Description   string               `json:"description,omitempty"`
+	Tags          []Tag                `json:"tags,omitempty"`
 	Type          AccessCredentialType `json:"type"`
 	Kind          string               `json:"kind,omitempty"`
 	DeploymentIDs []string             `json:"deployment_ids"`
@@ -1880,6 +1950,7 @@ type SalesforceAccessCredential struct {
 type CreateSalesforceAccessCredentialInput struct {
 	Name          string   `json:"name"`
 	Description   string   `json:"description,omitempty"`
+	Tags          []Tag    `json:"tags,omitempty"`
 	DeploymentIDs []string `json:"deployment_ids"`
 	SecretStoreID string   `json:"secret_store_id,omitempty"`
 	InstanceURL   string   `json:"instance_url"`
@@ -1890,6 +1961,7 @@ type CreateSalesforceAccessCredentialInput struct {
 type UpdateSalesforceAccessCredentialInput struct {
 	Name          *string              `json:"name,omitempty"`
 	Description   *string              `json:"description,omitempty"`
+	Tags          *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	InstanceURL   *string              `json:"instance_url,omitempty"`
 	ClientID      *string              `json:"client_id,omitempty"`
@@ -1939,6 +2011,7 @@ type SendGridAccessCredential struct {
 	ID            string               `json:"id,omitempty"`
 	Name          string               `json:"name"`
 	Description   string               `json:"description,omitempty"`
+	Tags          []Tag                `json:"tags,omitempty"`
 	Type          AccessCredentialType `json:"type"`
 	Kind          string               `json:"kind,omitempty"`
 	DeploymentIDs []string             `json:"deployment_ids"`
@@ -1950,6 +2023,7 @@ type SendGridAccessCredential struct {
 type CreateSendGridAccessCredentialInput struct {
 	Name          string   `json:"name"`
 	Description   string   `json:"description,omitempty"`
+	Tags          []Tag    `json:"tags,omitempty"`
 	DeploymentIDs []string `json:"deployment_ids"`
 	SecretStoreID string   `json:"secret_store_id,omitempty"`
 	APIKey        string   `json:"api_key"`
@@ -1958,6 +2032,7 @@ type CreateSendGridAccessCredentialInput struct {
 type UpdateSendGridAccessCredentialInput struct {
 	Name          *string              `json:"name,omitempty"`
 	Description   *string              `json:"description,omitempty"`
+	Tags          *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	APIKey        *string              `json:"api_key,omitempty"`
 }
@@ -2005,6 +2080,7 @@ type StatsigAccessCredential struct {
 	ID            string               `json:"id,omitempty"`
 	Name          string               `json:"name"`
 	Description   string               `json:"description,omitempty"`
+	Tags          []Tag                `json:"tags,omitempty"`
 	Type          AccessCredentialType `json:"type"`
 	Kind          string               `json:"kind,omitempty"`
 	DeploymentIDs []string             `json:"deployment_ids"`
@@ -2016,6 +2092,7 @@ type StatsigAccessCredential struct {
 type CreateStatsigAccessCredentialInput struct {
 	Name          string   `json:"name"`
 	Description   string   `json:"description,omitempty"`
+	Tags          []Tag    `json:"tags,omitempty"`
 	DeploymentIDs []string `json:"deployment_ids"`
 	SecretStoreID string   `json:"secret_store_id,omitempty"`
 	APIKey        string   `json:"api_key"`
@@ -2024,6 +2101,7 @@ type CreateStatsigAccessCredentialInput struct {
 type UpdateStatsigAccessCredentialInput struct {
 	Name          *string              `json:"name,omitempty"`
 	Description   *string              `json:"description,omitempty"`
+	Tags          *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	APIKey        *string              `json:"api_key,omitempty"`
 }
@@ -2071,6 +2149,7 @@ type TemporalCloudAccessCredential struct {
 	ID            string               `json:"id,omitempty"`
 	Name          string               `json:"name"`
 	Description   string               `json:"description,omitempty"`
+	Tags          []Tag                `json:"tags,omitempty"`
 	Type          AccessCredentialType `json:"type"`
 	Kind          string               `json:"kind,omitempty"`
 	DeploymentIDs []string             `json:"deployment_ids"`
@@ -2082,6 +2161,7 @@ type TemporalCloudAccessCredential struct {
 type CreateTemporalCloudAccessCredentialInput struct {
 	Name          string   `json:"name"`
 	Description   string   `json:"description,omitempty"`
+	Tags          []Tag    `json:"tags,omitempty"`
 	DeploymentIDs []string `json:"deployment_ids"`
 	SecretStoreID string   `json:"secret_store_id,omitempty"`
 	APIKey        string   `json:"api_key"`
@@ -2090,6 +2170,7 @@ type CreateTemporalCloudAccessCredentialInput struct {
 type UpdateTemporalCloudAccessCredentialInput struct {
 	Name          *string              `json:"name,omitempty"`
 	Description   *string              `json:"description,omitempty"`
+	Tags          *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	APIKey        *string              `json:"api_key,omitempty"`
 }
@@ -2137,6 +2218,7 @@ type KafkaAccessCredential struct {
 	ID            string               `json:"id,omitempty"`
 	Name          string               `json:"name"`
 	Description   string               `json:"description,omitempty"`
+	Tags          []Tag                `json:"tags,omitempty"`
 	Type          AccessCredentialType `json:"type"`
 	Kind          string               `json:"kind,omitempty"`
 	DeploymentIDs []string             `json:"deployment_ids"`
@@ -2158,6 +2240,7 @@ type KafkaAccessCredential struct {
 type CreateKafkaAccessCredentialInput struct {
 	Name          string   `json:"name"`
 	Description   string   `json:"description,omitempty"`
+	Tags          []Tag    `json:"tags,omitempty"`
 	DeploymentIDs []string `json:"deployment_ids"`
 	SecretStoreID string   `json:"secret_store_id,omitempty"`
 	Engine        string   `json:"engine"`
@@ -2179,6 +2262,7 @@ type CreateKafkaAccessCredentialInput struct {
 type UpdateKafkaAccessCredentialInput struct {
 	Name          *string              `json:"name,omitempty"`
 	Description   *string              `json:"description,omitempty"`
+	Tags          *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	// Native-engine fields.
 	BootstrapServers *string `json:"bootstrap_servers,omitempty"`
@@ -2236,6 +2320,7 @@ type PinotAccessCredential struct {
 	ID            string               `json:"id,omitempty"`
 	Name          string               `json:"name"`
 	Description   string               `json:"description,omitempty"`
+	Tags          []Tag                `json:"tags,omitempty"`
 	Type          AccessCredentialType `json:"type"`
 	Kind          string               `json:"kind,omitempty"`
 	DeploymentIDs []string             `json:"deployment_ids"`
@@ -2253,6 +2338,7 @@ type PinotAccessCredential struct {
 type CreatePinotAccessCredentialInput struct {
 	Name          string   `json:"name"`
 	Description   string   `json:"description,omitempty"`
+	Tags          []Tag    `json:"tags,omitempty"`
 	DeploymentIDs []string `json:"deployment_ids"`
 	SecretStoreID string   `json:"secret_store_id,omitempty"`
 	Host          string   `json:"host"`
@@ -2268,6 +2354,7 @@ type CreatePinotAccessCredentialInput struct {
 type UpdatePinotAccessCredentialInput struct {
 	Name          *string              `json:"name,omitempty"`
 	Description   *string              `json:"description,omitempty"`
+	Tags          *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	Host          *string              `json:"host,omitempty"`
 	Port          *int                 `json:"port,omitempty"`
@@ -2321,6 +2408,7 @@ type GithubAppAccessCredential struct {
 	ID             string               `json:"id,omitempty"`
 	Name           string               `json:"name"`
 	Description    string               `json:"description,omitempty"`
+	Tags           []Tag                `json:"tags,omitempty"`
 	Type           AccessCredentialType `json:"type"`
 	Kind           string               `json:"kind,omitempty"`
 	DeploymentIDs  []string             `json:"deployment_ids"`
@@ -2334,6 +2422,7 @@ type GithubAppAccessCredential struct {
 type CreateGithubAppAccessCredentialInput struct {
 	Name           string   `json:"name"`
 	Description    string   `json:"description,omitempty"`
+	Tags           []Tag    `json:"tags,omitempty"`
 	DeploymentIDs  []string `json:"deployment_ids"`
 	SecretStoreID  string   `json:"secret_store_id,omitempty"`
 	ClientID       string   `json:"client_id"`
@@ -2344,6 +2433,7 @@ type CreateGithubAppAccessCredentialInput struct {
 type UpdateGithubAppAccessCredentialInput struct {
 	Name           *string              `json:"name,omitempty"`
 	Description    *string              `json:"description,omitempty"`
+	Tags           *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID  *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	ClientID       *string              `json:"client_id,omitempty"`
 	InstallationID *string              `json:"installation_id,omitempty"`
@@ -2393,6 +2483,7 @@ type CloudflareAccessCredential struct {
 	ID            string               `json:"id,omitempty"`
 	Name          string               `json:"name"`
 	Description   string               `json:"description,omitempty"`
+	Tags          []Tag                `json:"tags,omitempty"`
 	Type          AccessCredentialType `json:"type"`
 	Kind          string               `json:"kind,omitempty"`
 	DeploymentIDs []string             `json:"deployment_ids"`
@@ -2405,6 +2496,7 @@ type CloudflareAccessCredential struct {
 type CreateCloudflareAccessCredentialInput struct {
 	Name          string   `json:"name"`
 	Description   string   `json:"description,omitempty"`
+	Tags          []Tag    `json:"tags,omitempty"`
 	DeploymentIDs []string `json:"deployment_ids"`
 	SecretStoreID string   `json:"secret_store_id,omitempty"`
 	AccountID     string   `json:"account_id"`
@@ -2416,6 +2508,7 @@ type CreateCloudflareAccessCredentialInput struct {
 type UpdateCloudflareAccessCredentialInput struct {
 	Name          *string              `json:"name,omitempty"`
 	Description   *string              `json:"description,omitempty"`
+	Tags          *[]Tag               `json:"tags,omitempty"`
 	SecretStoreID *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
 	AccountID     *string              `json:"account_id,omitempty"`
 	APIToken      *string              `json:"api_token,omitempty"`

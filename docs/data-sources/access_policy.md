@@ -63,6 +63,7 @@ output "status" {
 - `sdk_delivery_config` (List of Object) SDK delivery configuration for the access policy (see [below for nested schema](#nestedatt--sdk_delivery_config))
 - `status` (String) The status of the access policy (syncing, ok, warning, error, disabled)
 - `status_detail` (String) The status detail of the access policy
+- `tags` (Map of String) Tags such as `owner = "payments"`, at most 20. A key is 1-63 characters of letters, digits and `_ . -`, starting with a letter; a value is up to 63 characters, and an empty value makes a key-only tag. hush-exporter can turn them into metric labels.
 - `volume_delivery_config` (List of Object) Volume mount delivery configuration for the access policy (see [below for nested schema](#nestedatt--volume_delivery_config))
 
 <a id="nestedatt--attestation_criteria"></a>
