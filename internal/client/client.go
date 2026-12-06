@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/url"
 	"sync"
@@ -96,6 +97,37 @@ func (c *Client) refreshToken(ctx context.Context) error {
 }
 
 func (c *Client) doRequest(ctx context.Context, method, path string, body any, result any) error {
+	var bodyReader io.Reader
+	contentType := ""
+	if body != nil {
+		buf, err := json.Marshal(body)
+		if err != nil {
+			return fmt.Errorf("marshal request body: %w", err)
+		}
+		bodyReader = bytes.NewReader(buf)
+		contentType = "application/json"
+	}
+	return c.do(ctx, method, path, contentType, bodyReader, result)
+}
+
+// doUpload sends data as the multipart form field `field`.
+func (c *Client) doUpload(ctx context.Context, method, path, field, filename string, data []byte, result any) error {
+	var buf bytes.Buffer
+	form := multipart.NewWriter(&buf)
+	part, err := form.CreateFormFile(field, filename)
+	if err != nil {
+		return fmt.Errorf("build upload: %w", err)
+	}
+	if _, err := part.Write(data); err != nil {
+		return fmt.Errorf("build upload: %w", err)
+	}
+	if err := form.Close(); err != nil {
+		return fmt.Errorf("build upload: %w", err)
+	}
+	return c.do(ctx, method, path, form.FormDataContentType(), bytes.NewReader(buf.Bytes()), result)
+}
+
+func (c *Client) do(ctx context.Context, method, path, contentType string, body io.Reader, result any) error {
 	// Check if token needs refresh (refresh if expiring within 30 seconds)
 	now := time.Now().Unix()
 	c.mu.RLock()
@@ -108,17 +140,8 @@ func (c *Client) doRequest(ctx context.Context, method, path string, body any, r
 		}
 	}
 
-	var bodyReader io.Reader
-	if body != nil {
-		buf, err := json.Marshal(body)
-		if err != nil {
-			return fmt.Errorf("marshal request body: %w", err)
-		}
-		bodyReader = bytes.NewBuffer(buf)
-	}
-
 	fullURL := c.BaseURL + path
-	req, err := http.NewRequestWithContext(ctx, method, fullURL, bodyReader)
+	req, err := http.NewRequestWithContext(ctx, method, fullURL, body)
 	if err != nil {
 		return fmt.Errorf("build request: %w", err)
 	}
@@ -128,8 +151,8 @@ func (c *Client) doRequest(ctx context.Context, method, path string, body any, r
 	c.mu.RUnlock()
 
 	req.Header.Set("Authorization", "Bearer "+accessToken)
-	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
+	if contentType != "" {
+		req.Header.Set("Content-Type", contentType)
 	}
 
 	resp, err := c.httpClient.Do(req)
