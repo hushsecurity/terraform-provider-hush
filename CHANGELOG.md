@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [1.44.0] - 2026-12-07
+
 ### Added
 
 * **Cloudflare credentials**: `hush_cloudflare_access_credential` holds a Cloudflare `account_id` and a root account API token (`api_token` / `api_token_wo`) with the `Account API Tokens` `Edit` permission. The access manager issues a Cloudflare API token per policy version and delivers its `api_token` and `account_id`, plus the S3 `access_key_id`, `secret_access_key` and `endpoint` of the same token for R2. `hush_cloudflare_access_privilege` sets what the token may do: 1 to 10 ordered `grants`, each an `effect`, Cloudflare `permission_groups` and the `resources` of one `type` (`account`, `zones`, `r2_buckets` or `worker_scripts`), and a required `client_ip` filter. Every zone, bucket, Worker or address is always its `all_*` flag, never a missing or empty list, and the plan refuses a field of another type. Removing a list, `not_in` or `jurisdiction` from the configuration takes effect. Workers are given by tag, not name. `account_id` changes only together with a new token, and only while no access policy or dynamic credential uses the credential. Needs hush-am chart 0.34.2 or later; see the [resource documentation](docs/resources/cloudflare_access_credential.md).
