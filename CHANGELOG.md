@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Changed
+
+* **Cloudflare privileges**: organizations no longer get predefined Cloudflare privileges, so the documentation no longer mentions them. Write each privilege with `hush_cloudflare_access_privilege`; its data source still reads any privilege by ID.
+
 ## [1.44.0] - 2026-12-07
 
 ### Added
