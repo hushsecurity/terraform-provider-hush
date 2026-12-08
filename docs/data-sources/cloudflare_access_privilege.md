@@ -3,12 +3,12 @@
 page_title: "hush_cloudflare_access_privilege Data Source - terraform-provider-hush"
 subcategory: ""
 description: |-
-  Use this data source to retrieve information about a Cloudflare access privilege in the Hush Security platform, such as one of the predefined privileges every organization has.
+  Use this data source to retrieve information about a Cloudflare access privilege in the Hush Security platform.
 ---
 
 # hush_cloudflare_access_privilege (Data Source)
 
-Use this data source to retrieve information about a Cloudflare access privilege in the Hush Security platform, such as one of the predefined privileges every organization has.
+Use this data source to retrieve information about a Cloudflare access privilege in the Hush Security platform.
 
 ## Example Usage
 
