@@ -34,9 +34,9 @@ data "hush_aws_integration" "example" {
 - `description` (String) The description of the AWS integration
 - `features` (List of Object) List of AWS features and their states (see [below for nested schema](#nestedatt--features))
 - `role_arn` (String) The IAM role ARN for Hush to assume. Mutually exclusive with `cf_stackset_arn`.
-- `role_prefix` (String) The prefix of the StackSet role's name, which is `<role_prefix><unique_suffix>`. Only with `cf_stackset_arn`; defaults to `hush-security-`.
+- `role_prefix` (String) The prefix of the StackSet role's name, which is `<role_prefix><unique_suffix>`. Only with `cf_stackset_arn`; defaults to `hush-security-`. The role name can be at most 64 characters.
 - `status` (String) The current status of the integration
-- `unique_suffix` (String) A unique suffix for CloudFormation resources. Required when using `cf_stackset_arn`.
+- `unique_suffix` (String) The suffix of the StackSet role's name, which is `<role_prefix><unique_suffix>`. Required with `cf_stackset_arn`.
 
 <a id="nestedatt--features"></a>
 ### Nested Schema for `features`
