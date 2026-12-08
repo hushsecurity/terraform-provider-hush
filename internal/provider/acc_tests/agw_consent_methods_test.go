@@ -101,7 +101,7 @@ data "hush_agw_consent_methods" "test" {
 					resource.TestCheckResourceAttr("data.hush_agw_consent_methods.test", "method.0.description", "prompts through oidc_callback"),
 				),
 			},
-			// A deployment that exists with nothing set reads as an empty set.
+			// A deployment that exists with nothing set reads the default.
 			{
 				PreConfig: func() {
 					mockServer.SeedObject("deployments", "dep-consent-unset", map[string]any{
@@ -113,7 +113,10 @@ data "hush_agw_consent_methods" "unset" {
   deployment_id = "dep-consent-unset"
 }
 `,
-				Check: resource.TestCheckResourceAttr("data.hush_agw_consent_methods.unset", "methods.#", "0"),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("data.hush_agw_consent_methods.unset", "methods.#", "1"),
+					resource.TestCheckTypeSetElemAttr("data.hush_agw_consent_methods.unset", "methods.*", "oidc_callback"),
+				),
 			},
 			// One that does not exist is an error.
 			{

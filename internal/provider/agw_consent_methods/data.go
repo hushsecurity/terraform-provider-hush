@@ -15,7 +15,7 @@ const (
 	dataSourceDescription = "The consent methods a deployment's agent gateway may prompt a user through, " +
 		"when a tool call needs the user's consent."
 	dataDeploymentIDDesc = "The deployment whose gateway's methods to read."
-	dataMethodsDesc      = "The methods allowed, such as 'oidc_callback', 'push_slack' and 'mcp_elicitation'. Empty when none were ever set for the deployment."
+	dataMethodsDesc      = "The methods allowed, such as 'oidc_callback', 'push_slack' and 'mcp_elicitation'. Only 'oidc_callback', the default, when none were ever set for the deployment."
 	dataMethodDesc       = "Each method with how it prompts the user, as Hush describes it."
 	methodNameDesc       = "The method."
 	methodDescDesc       = "How the method prompts the user."
@@ -51,9 +51,6 @@ func DataSource() *schema.Resource {
 	}
 }
 
-// consentMethodsDataRead reports an empty set for a deployment nothing was
-// ever stored for, and fails for one that does not exist. heimdall answers
-// both with a 404, so the deployment itself is what tells them apart.
 func consentMethodsDataRead(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
 	c := m.(*client.Client)
 	deploymentID := d.Get("deployment_id").(string)
@@ -61,14 +58,7 @@ func consentMethodsDataRead(ctx context.Context, d *schema.ResourceData, m any) 
 	methods, err := client.GetAgwConsentMethods(ctx, c, deploymentID)
 	var apiErr *client.APIError
 	if errors.As(err, &apiErr) && apiErr.IsNotFound() {
-		if _, depErr := client.GetDeployment(ctx, c, deploymentID); depErr != nil {
-			var depAPIErr *client.APIError
-			if errors.As(depErr, &depAPIErr) && depAPIErr.IsNotFound() {
-				return diag.Errorf("no deployment found with ID: %s", deploymentID)
-			}
-			return diag.FromErr(depErr)
-		}
-		methods, err = nil, nil
+		return diag.Errorf("no deployment found with ID: %s", deploymentID)
 	}
 	if err != nil {
 		return diag.FromErr(err)

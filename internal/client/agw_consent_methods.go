@@ -32,9 +32,8 @@ func agwConsentMethodsPath(deploymentID string) string {
 	return fmt.Sprintf("/v1/deployments/%s/agw/consent_methods", deploymentID)
 }
 
-// GetAgwConsentMethods returns the methods stored for a deployment. A
-// deployment nothing was ever stored for answers 404, as does one that does
-// not exist.
+// GetAgwConsentMethods returns a deployment's methods: oidc_callback alone
+// when none were ever set. A deployment that does not exist answers 404.
 func GetAgwConsentMethods(ctx context.Context, c *Client, deploymentID string) ([]ConsentMethod, error) {
 	var methods []ConsentMethod
 	if err := c.doRequest(ctx, http.MethodGet, agwConsentMethodsPath(deploymentID), nil, &methods); err != nil {

@@ -117,7 +117,9 @@ func init() {
 }
 
 func (h *fakeHeimdall) register(ms *testutil.MockServer) {
-	ms.Handle("GET /v1/deployments/{deployment_id}/agw/consent_methods", h.getConsentMethods)
+	ms.Handle("GET /v1/deployments/{deployment_id}/agw/consent_methods", func(w http.ResponseWriter, r *http.Request) {
+		h.getConsentMethods(w, r, ms)
+	})
 	ms.Handle("GET /v1/deployments/{deployment_id}/agents/.well-known/oauth-authorization-server",
 		func(w http.ResponseWriter, r *http.Request) {
 			issuer := "https://api.example.com/v1/deployments/" + r.PathValue("deployment_id") + "/agents"
@@ -774,13 +776,18 @@ func describeConsentMethods(names []string) []map[string]string {
 	return out
 }
 
-func (h *fakeHeimdall) getConsentMethods(w http.ResponseWriter, r *http.Request) {
+// A deployment with nothing stored answers the default, as heimdall does.
+func (h *fakeHeimdall) getConsentMethods(w http.ResponseWriter, r *http.Request, ms *testutil.MockServer) {
+	id := r.PathValue("deployment_id")
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	names, ok := h.consentMethods[r.PathValue("deployment_id")]
+	names, ok := h.consentMethods[id]
 	if !ok {
-		testutil.WriteError(w, http.StatusNotFound, "no consent methods configured")
-		return
+		if !ms.HasObject("deployments", id) {
+			testutil.WriteError(w, http.StatusNotFound, "deployment "+id+" not found")
+			return
+		}
+		names = []string{"oidc_callback"}
 	}
 	testutil.WriteJSON(w, http.StatusOK, describeConsentMethods(names))
 }
