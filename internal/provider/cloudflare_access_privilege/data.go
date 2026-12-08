@@ -6,7 +6,7 @@ import (
 
 func DataSource() *schema.Resource {
 	return &schema.Resource{
-		Description: "Use this data source to retrieve information about a Cloudflare access privilege in the Hush Security platform, such as one of the predefined privileges every organization has.",
+		Description: "Use this data source to retrieve information about a Cloudflare access privilege in the Hush Security platform.",
 		ReadContext: resourceRead,
 		Schema:      DataSourceSchema(),
 	}
