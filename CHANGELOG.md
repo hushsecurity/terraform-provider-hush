@@ -10,6 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ### Changed
 
+* **Consent methods default**: the `hush_agw_consent_methods` data source reads `["oidc_callback"]`, the methods the gateway uses, for a deployment whose methods were never set, instead of an empty set; the resource can now import such a deployment. A configuration that took an empty set to mean "never set" no longer sees one. Needs a Hush release with the change: before it, the data source fails with `no deployment found` for such a deployment.
 * **Cloudflare privileges**: organizations no longer get predefined Cloudflare privileges, so the documentation no longer mentions them. Write each privilege with `hush_cloudflare_access_privilege`; its data source still reads any privilege by ID.
 
 ## [1.44.0] - 2026-12-07

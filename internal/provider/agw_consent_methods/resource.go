@@ -83,8 +83,7 @@ func consentMethodsRead(ctx context.Context, d *schema.ResourceData, m any) diag
 
 	methods, err := client.GetAgwConsentMethods(ctx, c, d.Id())
 	if err != nil {
-		// Both a deployment that is gone and one with nothing stored answer
-		// 404; either way there is nothing left for this resource to track.
+		// The deployment is gone.
 		var apiErr *client.APIError
 		if errors.As(err, &apiErr) && apiErr.IsNotFound() {
 			d.SetId("")

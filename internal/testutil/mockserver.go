@@ -174,6 +174,14 @@ func (ms *MockServer) SeedObject(storeKey, id string, obj map[string]any) {
 	ms.store[storeKey][id] = obj
 }
 
+// HasObject reports whether the mock store holds the object.
+func (ms *MockServer) HasObject(storeKey, id string) bool {
+	ms.mu.Lock()
+	defer ms.mu.Unlock()
+	_, ok := ms.store[storeKey][id]
+	return ok
+}
+
 // OnOperation registers a hook for a resource type and operation.
 func (ms *MockServer) OnOperation(resourceType string, op Operation, hook HookFunc) {
 	ms.mu.Lock()
