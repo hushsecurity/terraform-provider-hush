@@ -3,6 +3,7 @@ package mongodb_atlas_access_privilege
 import (
 	"context"
 	"fmt"
+	"regexp"
 
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -19,7 +20,11 @@ const (
 	supportedDesc    = " Supported: clusterMonitor, which cannot write but reads the local and config databases, the oplog included, and the profiler of every database."
 	needOneDesc      = ". Name at least one grant or built-in role."
 	typeDesc         = "The type of access privilege"
+	grantDBDesc      = "The database the grant applies to: 1 to 64 characters, none of /\\. \"$*<>:|? or a space. Left unset, the access credential's db_name."
 )
+
+// grantDBRegex restates midgard's MONGODB_DB_NAME_REGEX.
+var grantDBRegex = regexp.MustCompile(`^[^/\\. "$*<>:|?]+$`)
 
 var builtinRoles = []string{"clusterMonitor"}
 
@@ -71,6 +76,15 @@ func ResourceSchema() map[string]*schema.Schema {
 						Type: schema.TypeString,
 					},
 					Description: "The collection names the grant applies to (collection-level grants only)",
+				},
+				"db": {
+					Type:     schema.TypeString,
+					Optional: true,
+					ValidateFunc: validation.All(
+						validation.StringLenBetween(1, 64),
+						validation.StringMatch(grantDBRegex, "db must not contain /\\. \"$*<>:|? or a space"),
+					),
+					Description: grantDBDesc,
 				},
 			},
 		},
@@ -161,6 +175,11 @@ func DataSourceSchema() map[string]*schema.Schema {
 						},
 						Description: "The collection names the grant applies to",
 					},
+					"db": {
+						Type:        schema.TypeString,
+						Computed:    true,
+						Description: grantDBDesc,
+					},
 				},
 			},
 		},
@@ -213,6 +232,9 @@ func expandGrants(list []any) []client.MongoDBAtlasGrant {
 				grant.ResourceNames[j] = n.(string)
 			}
 		}
+		if db, ok := m["db"].(string); ok {
+			grant.Db = db
+		}
 		grants[i] = grant
 	}
 	return grants
@@ -233,6 +255,7 @@ func flattenGrants(grants []client.MongoDBAtlasGrant) []any {
 			"privileges":     privileges,
 			"resource_type":  g.ResourceType,
 			"resource_names": resourceNames,
+			"db":             g.Db,
 		}
 		result[i] = m
 	}

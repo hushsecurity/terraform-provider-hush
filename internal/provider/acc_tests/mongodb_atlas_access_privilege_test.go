@@ -2,6 +2,7 @@ package acc_tests
 
 import (
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/resource"
@@ -111,6 +112,41 @@ func TestAccResourceMongoDBAtlasAccessPrivilege_BuiltinRoles(t *testing.T) {
 	})
 }
 
+func TestAccResourceMongoDBAtlasAccessPrivilege_GrantDb(t *testing.T) {
+	resource.ParallelTest(t, resource.TestCase{
+		ProviderFactories: providerFactories,
+		CheckDestroy:      validateResourceDestroyed("mongodb_atlas_access_privilege", "v1/access_privileges"),
+		Steps: []resource.TestStep{
+			{
+				// read back through the data source, since resource state
+				// keeps the planned value
+				Config: mongodbAtlasAccessPrivilegeGrantDb(`db = "analytics"`) +
+					mongodbAtlasAccessPrivilegeDataSource,
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(
+						"data.hush_mongodb_atlas_access_privilege.test", "grants.0.db", "analytics",
+					),
+					resource.TestCheckResourceAttr(
+						"data.hush_mongodb_atlas_access_privilege.test", "grants.1.db", "",
+					),
+				),
+			},
+			{
+				ResourceName:      "hush_mongodb_atlas_access_privilege.test",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				// removing db falls back to the credential's db_name
+				Config: mongodbAtlasAccessPrivilegeGrantDb("") + mongodbAtlasAccessPrivilegeDataSource,
+				Check: resource.TestCheckResourceAttr(
+					"data.hush_mongodb_atlas_access_privilege.test", "grants.0.db", "",
+				),
+			},
+		},
+	})
+}
+
 func TestAccResourceMongoDBAtlasAccessPrivilegeValidation(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		ProviderFactories: providerFactories,
@@ -133,6 +169,23 @@ resource "hush_mongodb_atlas_access_privilege" "test" {
 `,
 				PlanOnly:    true,
 				ExpectError: regexp.MustCompile(`expected builtin_roles\.\d+ to be one of \["clusterMonitor"\]`),
+			},
+			{
+				// an empty db would be dropped from the request and fall
+				// back to the credential's db_name without a word
+				Config:      mongodbAtlasAccessPrivilegeGrantDb(`db = ""`),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`expected length of grants\.0\.db to be in the range \(1 - 64\)`),
+			},
+			{
+				Config:      mongodbAtlasAccessPrivilegeGrantDb(`db = "bad/name"`),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`db must not contain`),
+			},
+			{
+				Config:      mongodbAtlasAccessPrivilegeGrantDb(`db = "` + strings.Repeat("a", 65) + `"`),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`expected length of grants\.0\.db to be in the range \(1 - 64\)`),
 			},
 		},
 	})
@@ -197,6 +250,26 @@ resource "hush_mongodb_atlas_access_privilege" "test" {
   name          = "test-atlas-priv-updated"
   description   = "updated atlas privilege"
   builtin_roles = ["clusterMonitor"]
+}
+`
+}
+
+func mongodbAtlasAccessPrivilegeGrantDb(db string) string {
+	return `
+resource "hush_mongodb_atlas_access_privilege" "test" {
+  name = "test-atlas-priv-grant-db"
+
+  grants {
+    privileges     = ["FIND"]
+    resource_type  = "collection"
+    resource_names = ["events"]
+    ` + db + `
+  }
+
+  grants {
+    privileges    = ["FIND", "LIST_SEARCH_INDEXES"]
+    resource_type = "database"
+  }
 }
 `
 }
