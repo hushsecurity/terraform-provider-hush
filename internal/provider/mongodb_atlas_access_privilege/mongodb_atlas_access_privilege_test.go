@@ -1,6 +1,7 @@
 package mongodb_atlas_access_privilege
 
 import (
+	"encoding/json"
 	"reflect"
 	"testing"
 
@@ -15,11 +16,13 @@ func TestExpandGrants(t *testing.T) {
 			"privileges":     []any{"FIND", "INSERT"},
 			"resource_type":  "collection",
 			"resource_names": []any{"users", "orders"},
+			"db":             "analytics",
 		},
 		map[string]any{
 			"privileges":     []any{"all"},
 			"resource_type":  "database",
 			"resource_names": []any{},
+			"db":             "",
 		},
 	}
 
@@ -37,15 +40,40 @@ func TestExpandGrants(t *testing.T) {
 	if !reflect.DeepEqual(result[0].ResourceNames, []string{"users", "orders"}) {
 		t.Errorf("grant 0 resource_names = %v", result[0].ResourceNames)
 	}
+	if result[0].Db != "analytics" {
+		t.Errorf("grant 0 db = %q, want analytics", result[0].Db)
+	}
 	// Empty resource_names list should leave ResourceNames nil (omitempty).
 	if result[1].ResourceNames != nil {
 		t.Errorf("grant 1 resource_names = %v, want nil", result[1].ResourceNames)
+	}
+	// An empty db stays empty, which omitempty then leaves out.
+	if result[1].Db != "" {
+		t.Errorf("grant 1 db = %q, want empty", result[1].Db)
+	}
+}
+
+// An unset db must stay out of the request: midgard rejects unknown fields,
+// so sending it would break every grants write against a midgard without it.
+func TestExpandGrants_UnsetDbOmitted(t *testing.T) {
+	grants := expandGrants([]any{
+		map[string]any{"privileges": []any{"FIND"}, "resource_type": "database", "db": ""},
+		map[string]any{"privileges": []any{"FIND"}, "resource_type": "database", "db": "app"},
+	})
+	body, err := json.Marshal(grants)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `[{"privileges":["FIND"],"resource_type":"database"},` +
+		`{"privileges":["FIND"],"resource_type":"database","db":"app"}]`
+	if string(body) != want {
+		t.Errorf("request grants = %s, want %s", body, want)
 	}
 }
 
 func TestFlattenGrants(t *testing.T) {
 	input := []client.MongoDBAtlasGrant{
-		{Privileges: []string{"FIND"}, ResourceType: "collection", ResourceNames: []string{"users"}},
+		{Privileges: []string{"FIND"}, ResourceType: "collection", ResourceNames: []string{"users"}, Db: "analytics"},
 		{Privileges: []string{"DROP_DATABASE"}, ResourceType: "database"},
 	}
 
@@ -69,6 +97,9 @@ func TestFlattenGrants(t *testing.T) {
 	if !reflect.DeepEqual(m1["resource_names"], []string{}) {
 		t.Errorf("grant 1 resource_names = %v, want []", m1["resource_names"])
 	}
+	if m0["db"] != "analytics" || m1["db"] != "" {
+		t.Errorf("grants db = %q, %q, want analytics and empty", m0["db"], m1["db"])
+	}
 }
 
 // terraformizeGrants converts client grants back to the []any shape that
@@ -88,6 +119,7 @@ func terraformizeGrants(grants []client.MongoDBAtlasGrant) []any {
 			"privileges":     privs,
 			"resource_type":  g.ResourceType,
 			"resource_names": names,
+			"db":             g.Db,
 		}
 	}
 	return result
@@ -95,7 +127,7 @@ func terraformizeGrants(grants []client.MongoDBAtlasGrant) []any {
 
 func TestExpandFlattenRoundTrip(t *testing.T) {
 	original := []client.MongoDBAtlasGrant{
-		{Privileges: []string{"FIND", "INSERT"}, ResourceType: "collection", ResourceNames: []string{"users"}},
+		{Privileges: []string{"FIND", "INSERT"}, ResourceType: "collection", ResourceNames: []string{"users"}, Db: "analytics"},
 		{Privileges: []string{"all"}, ResourceType: "database"},
 	}
 
@@ -110,6 +142,9 @@ func TestExpandFlattenRoundTrip(t *testing.T) {
 		}
 		if g.ResourceType != original[i].ResourceType {
 			t.Errorf("grant %d resource_type = %q, want %q", i, g.ResourceType, original[i].ResourceType)
+		}
+		if g.Db != original[i].Db {
+			t.Errorf("grant %d db = %q, want %q", i, g.Db, original[i].Db)
 		}
 	}
 }

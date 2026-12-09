@@ -66,4 +66,5 @@ Required:
 
 Optional:
 
+- `db` (String) The database the grant applies to: 1 to 64 characters, none of /\. "$*<>:|? or a space. Left unset, the access credential's db_name.
 - `resource_names` (List of String) The collection names the grant applies to (collection-level grants only)

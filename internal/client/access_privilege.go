@@ -1295,6 +1295,7 @@ type MongoDBAtlasGrant struct {
 	Privileges    []string `json:"privileges"`
 	ResourceType  string   `json:"resource_type"`
 	ResourceNames []string `json:"resource_names,omitempty"`
+	Db            string   `json:"db,omitempty"`
 }
 
 type MongoDBAtlasAccessPrivilege struct {
