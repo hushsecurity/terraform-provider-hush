@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
+	"github.com/hushsecurity/terraform-provider-hush/internal/accessname"
 	"github.com/hushsecurity/terraform-provider-hush/internal/client"
 )
 
@@ -40,7 +41,7 @@ func ResourceSchema() map[string]*schema.Schema {
 		Description:  nameDesc,
 		Type:         schema.TypeString,
 		Required:     true,
-		ValidateFunc: validation.StringLenBetween(1, 255),
+		ValidateFunc: accessname.Validate,
 	}
 	s["description"] = &schema.Schema{
 		Description:  descriptionDesc,

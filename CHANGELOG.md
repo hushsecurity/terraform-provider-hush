@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ### Changed
 
+* **Access names**: the `name` of `hush_access_policy` and of every `hush_*_access_credential` and `hush_*_access_privilege` takes 1 to 128 characters, counted as characters as the Hush API counts them. The plan took up to 255 bytes, which the API refused past 60 characters at apply, and up to 60 characters on the Cloudflare resources; a name of 129 characters or more is now refused at plan time. Needs a Hush release with 128-character names: before it, a name of 61 to 128 characters passes the plan and fails at apply.
 * **Consent methods default**: the `hush_agw_consent_methods` data source reads `["oidc_callback"]`, the methods the gateway uses, for a deployment whose methods were never set, instead of an empty set; the resource can now import such a deployment. A configuration that took an empty set to mean "never set" no longer sees one. Needs a Hush release with the change: before it, the data source fails with `no deployment found` for such a deployment.
 * **Cloudflare privileges**: organizations no longer get predefined Cloudflare privileges, so the documentation no longer mentions them. Write each privilege with `hush_cloudflare_access_privilege`; its data source still reads any privilege by ID.
 

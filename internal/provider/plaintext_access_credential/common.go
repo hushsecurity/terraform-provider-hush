@@ -5,6 +5,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
+	"github.com/hushsecurity/terraform-provider-hush/internal/accessname"
 	"github.com/hushsecurity/terraform-provider-hush/internal/resourcetags"
 )
 
@@ -32,7 +33,7 @@ func PlaintextAccessCredentialResourceSchema() map[string]*schema.Schema {
 		Description:  nameDesc,
 		Type:         schema.TypeString,
 		Required:     true,
-		ValidateFunc: validation.StringLenBetween(1, 255),
+		ValidateFunc: accessname.Validate,
 	}
 	s["description"] = &schema.Schema{
 		Description:  descriptionDesc,
