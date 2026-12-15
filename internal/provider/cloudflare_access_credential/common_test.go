@@ -54,8 +54,8 @@ func TestValidateAPIToken(t *testing.T) {
 	}
 }
 
-// The API counts characters, so a name it takes must pass the plan.
-func TestNameAndDescriptionCountCharacters(t *testing.T) {
+// The API counts characters, so a description it takes must pass the plan.
+func TestDescriptionCountsCharacters(t *testing.T) {
 	s := ResourceSchema()
 	cases := []struct {
 		name    string
@@ -63,9 +63,6 @@ func TestNameAndDescriptionCountCharacters(t *testing.T) {
 		value   string
 		wantErr bool
 	}{
-		{"name, 60 two-byte characters", "name", strings.Repeat("é", 60), false},
-		{"name, 61 characters", "name", strings.Repeat("a", 61), true},
-		{"name, empty", "name", "", true},
 		{"description, 200 two-byte characters", "description", strings.Repeat("é", 200), false},
 		{"description, 201 characters", "description", strings.Repeat("a", 201), true},
 		{"description, empty", "description", "", false},
