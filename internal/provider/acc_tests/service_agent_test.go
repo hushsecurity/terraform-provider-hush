@@ -1023,3 +1023,48 @@ resource "hush_service_agent" "test" {
 		}},
 	})
 }
+
+const serviceAgentWAG = `
+resource "hush_service_agent" "test" {
+  name = "acc-wag"
+
+  wag {
+    issuer = "https://identity.anthropic.com/issuers/iss_01Hx7rQkPzT9sN3m"
+  }
+
+  wag {
+    issuer  = "https://identity.anthropic.com/issuers/iss_02Bq"
+    subject = "wimse://identity.anthropic.com/issuers/iss_02Bq/agent/agent_01"
+
+    conditions {
+      claim = ["workspace"]
+      value = "wrkspc_prod"
+    }
+  }
+}
+`
+
+func TestAccServiceAgentWAG(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		ProviderFactories: providerFactories,
+		CheckDestroy:      agentsDestroyed,
+		Steps: []resource.TestStep{
+			{
+				Config: serviceAgentWAG,
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("hush_service_agent.test", "wag.#", "2"),
+					resource.TestCheckTypeSetElemNestedAttrs("hush_service_agent.test", "wag.*",
+						map[string]string{"issuer": "https://identity.anthropic.com/issuers/iss_01Hx7rQkPzT9sN3m", "subject": ""}),
+					resource.TestCheckTypeSetElemNestedAttrs("hush_service_agent.test", "wag.*",
+						map[string]string{"subject": "wimse://identity.anthropic.com/issuers/iss_02Bq/agent/agent_01", "conditions.0.value": "wrkspc_prod"}),
+					agentHolds("acc-wag", "wag", "wag"),
+				),
+			},
+			{
+				ResourceName:      "hush_service_agent.test",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}

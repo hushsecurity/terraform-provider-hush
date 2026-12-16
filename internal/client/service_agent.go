@@ -20,6 +20,7 @@ const (
 	CredentialGCP          = "gcp_service_account"
 	CredentialGCPAgent     = "gcp_agent_engine"
 	CredentialDevin        = "devin"
+	CredentialWAG          = "wag"
 	CredentialOIDC         = "oidc"
 	CredentialClientSecret = "client_secret"
 )
@@ -29,7 +30,7 @@ const DevinIssuer = "https://app.devin.ai"
 
 // FederatedCredentialTypes are the types managed inline on hush_service_agent.
 var FederatedCredentialTypes = []string{
-	CredentialAWSIAMRole, CredentialKubernetes, CredentialAzure, CredentialSPIFFE, CredentialGCP, CredentialGCPAgent, CredentialDevin, CredentialOIDC,
+	CredentialAWSIAMRole, CredentialKubernetes, CredentialAzure, CredentialSPIFFE, CredentialGCP, CredentialGCPAgent, CredentialDevin, CredentialWAG, CredentialOIDC,
 }
 
 // heimdall's limits per agent.
