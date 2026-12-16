@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [1.45.0] - 2026-12-16
+
 ### Added
 
 * **MongoDB Atlas grants on other databases**: a `db` on each `grants` block of `hush_mongodb_atlas_access_privilege` (and its data source) applies the grant to that database; left unset, the grant applies to the access credential's `db_name`, as before, so one credential and policy can reach several databases. A `db` must follow MongoDB's database-name rules (1 to 64 characters, none of `/\. "$*<>:|?` or a space), checked at plan time. The grant's actions may now include `LIST_SEARCH_INDEXES`, which takes effect only with `FIND` on the same resource. Needs a Hush release with grant databases: before it, the API refuses a grant that sets `db` or `LIST_SEARCH_INDEXES`.
