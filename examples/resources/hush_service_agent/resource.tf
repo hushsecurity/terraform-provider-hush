@@ -94,6 +94,16 @@ resource "hush_service_agent" "devin" {
   }
 }
 
+# Every Claude Managed Agent of one Claude organization: the issuer is the one
+# the wag credential in its Managed Agents vault returns.
+resource "hush_service_agent" "managed_agents" {
+  name = "managed-agents"
+
+  wag {
+    issuer = "https://identity.anthropic.com/issuers/iss_01Hx7rQkPzT9sN3m"
+  }
+}
+
 # A SPIRE workload, signing in with its JWT-SVID. SPIRE needs jwt_issuer
 # set and its OIDC Discovery Provider reachable at that URL.
 resource "hush_service_agent" "billing" {

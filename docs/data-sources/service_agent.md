@@ -49,6 +49,7 @@ output "summarizer_id" {
 - `spiffe` (Set of Object) A SPIFFE workload, signing in with a JWT-SVID from an issuer with public OIDC discovery (SPIRE with `jwt_issuer` set and its OIDC Discovery Provider, Teleport Workload ID, a Vertex AI Agent Engine agent with Agent Identity), with the `issuer` of the `hush_agent_authorization_server` data source as its audience. Accepted for up to 24 hours. (see [below for nested schema](#nestedatt--spiffe))
 - `user_session_lifetime` (Number) Seconds (300 to 86400) the agent keeps acting for a user after exchanging their token, past that token's expiry. Unset, it stops when the user's token expires. Removing it ends the agent's running sessions. Needs `acts_for_users`.
 - `user_tokens` (List of Object) Lets the agent act for a user with the user's token from the gateway's identity provider, instead of a Hush user token. Give `audiences`, `clients` or both; each given must match. Needs `acts_for_users`. (see [below for nested schema](#nestedatt--user_tokens))
+- `wag` (Set of Object) Agents of a platform that issues Workload Authorization Grants, e.g. Claude Managed Agents: the platform trades the grant at Hush's token endpoint itself, once per token (single use, at most 5 minutes). Without `subject`, every agent of the issuer; a shared issuer then needs `conditions`. (see [below for nested schema](#nestedatt--wag))
 
 <a id="nestedatt--assignment"></a>
 ### Nested Schema for `assignment`
@@ -283,3 +284,22 @@ Read-Only:
 
 - `audiences` (List of String)
 - `clients` (List of String)
+
+
+<a id="nestedatt--wag"></a>
+### Nested Schema for `wag`
+
+Read-Only:
+
+- `conditions` (List of Object) (see [below for nested schema](#nestedobjatt--wag--conditions))
+- `issuer` (String)
+- `subject` (String)
+
+<a id="nestedobjatt--wag--conditions"></a>
+### Nested Schema for `wag.conditions`
+
+Read-Only:
+
+- `claim` (List of String)
+- `op` (String)
+- `value` (String)

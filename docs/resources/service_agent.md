@@ -3,12 +3,12 @@
 page_title: "hush_service_agent Resource - terraform-provider-hush"
 subcategory: ""
 description: |-
-  A service agent: an AI agent that signs in to Hush with the identity of the workload it runs on (an AWS IAM role, a Kubernetes service account, an Azure / Entra service principal, a GCP service account or Vertex AI agent, a Devin session, a SPIFFE ID or any OIDC issuer) instead of a person's sign-in. It acts as itself or, when acts_for_users is on, for a signed-in user. Give it apps with a hush_mcp_application assignment rule on agent.id: assigning an app to all users does not cover service agents. A client secret is managed with hush_service_agent_client_secret. An identity can belong to one agent at a time: to move it to another agent, remove it from the first in one apply and add it to the second in the next.
+  A service agent: an AI agent that signs in to Hush with the identity of the workload it runs on (an AWS IAM role, a Kubernetes service account, an Azure / Entra service principal, a GCP service account or Vertex AI agent, a Devin session, a Workload Authorization Grant (e.g. Claude Managed Agents), a SPIFFE ID or any OIDC issuer) instead of a person's sign-in. It acts as itself or, when acts_for_users is on, for a signed-in user. Give it apps with a hush_mcp_application assignment rule on agent.id: assigning an app to all users does not cover service agents. A client secret is managed with hush_service_agent_client_secret. An identity can belong to one agent at a time: to move it to another agent, remove it from the first in one apply and add it to the second in the next.
 ---
 
 # hush_service_agent (Resource)
 
-A service agent: an AI agent that signs in to Hush with the identity of the workload it runs on (an AWS IAM role, a Kubernetes service account, an Azure / Entra service principal, a GCP service account or Vertex AI agent, a Devin session, a SPIFFE ID or any OIDC issuer) instead of a person's sign-in. It acts as itself or, when `acts_for_users` is on, for a signed-in user. Give it apps with a `hush_mcp_application` assignment rule on `agent.id`: assigning an app to all users does not cover service agents. A client secret is managed with `hush_service_agent_client_secret`. An identity can belong to one agent at a time: to move it to another agent, remove it from the first in one apply and add it to the second in the next.
+A service agent: an AI agent that signs in to Hush with the identity of the workload it runs on (an AWS IAM role, a Kubernetes service account, an Azure / Entra service principal, a GCP service account or Vertex AI agent, a Devin session, a Workload Authorization Grant (e.g. Claude Managed Agents), a SPIFFE ID or any OIDC issuer) instead of a person's sign-in. It acts as itself or, when `acts_for_users` is on, for a signed-in user. Give it apps with a `hush_mcp_application` assignment rule on `agent.id`: assigning an app to all users does not cover service agents. A client secret is managed with `hush_service_agent_client_secret`. An identity can belong to one agent at a time: to move it to another agent, remove it from the first in one apply and add it to the second in the next.
 
 ## Example Usage
 
@@ -109,6 +109,16 @@ resource "hush_service_agent" "devin" {
   }
 }
 
+# Every Claude Managed Agent of one Claude organization: the issuer is the one
+# the wag credential in its Managed Agents vault returns.
+resource "hush_service_agent" "managed_agents" {
+  name = "managed-agents"
+
+  wag {
+    issuer = "https://identity.anthropic.com/issuers/iss_01Hx7rQkPzT9sN3m"
+  }
+}
+
 # A SPIRE workload, signing in with its JWT-SVID. SPIRE needs jwt_issuer
 # set and its OIDC Discovery Provider reachable at that URL.
 resource "hush_service_agent" "billing" {
@@ -164,6 +174,7 @@ output "summarizer_resource" {
 - `spiffe` (Block Set) A SPIFFE workload, signing in with a JWT-SVID from an issuer with public OIDC discovery (SPIRE with `jwt_issuer` set and its OIDC Discovery Provider, Teleport Workload ID, a Vertex AI Agent Engine agent with Agent Identity), with the `issuer` of the `hush_agent_authorization_server` data source as its audience. Accepted for up to 24 hours. (see [below for nested schema](#nestedblock--spiffe))
 - `user_session_lifetime` (Number) Seconds (300 to 86400) the agent keeps acting for a user after exchanging their token, past that token's expiry. Unset, it stops when the user's token expires. Removing it ends the agent's running sessions. Needs `acts_for_users`.
 - `user_tokens` (Block List, Max: 1) Lets the agent act for a user with the user's token from the gateway's identity provider, instead of a Hush user token. Give `audiences`, `clients` or both; each given must match. Needs `acts_for_users`. (see [below for nested schema](#nestedblock--user_tokens))
+- `wag` (Block Set) Agents of a platform that issues Workload Authorization Grants, e.g. Claude Managed Agents: the platform trades the grant at Hush's token endpoint itself, once per token (single use, at most 5 minutes). Without `subject`, every agent of the issuer; a shared issuer then needs `conditions`. (see [below for nested schema](#nestedblock--wag))
 
 ### Read-Only
 
@@ -457,6 +468,31 @@ Optional:
 
 - `audiences` (List of String) Apps the token may be addressed to (`aud`): the agent's own app, or the front ends that call it.
 - `clients` (List of String) Apps that may have obtained the token (`azp`, `client_id` or `cid`), for identity providers whose `aud` names a shared API (e.g. Okta, PingOne).
+
+
+<a id="nestedblock--wag"></a>
+### Nested Schema for `wag`
+
+Required:
+
+- `issuer` (String) The platform's issuer, e.g. `https://identity.anthropic.com/issuers/iss_...` from the `wag` credential in a Claude Managed Agents vault.
+
+Optional:
+
+- `conditions` (Block List, Max: 10) Extra checks on the token's claims; all must hold. (see [below for nested schema](#nestedblock--wag--conditions))
+- `subject` (String) One agent's identifier, the grant's `sub` (e.g. `wimse://identity.anthropic.com/issuers/<iss>/agent/<agent>`). Leave it out for every agent of the issuer.
+
+<a id="nestedblock--wag--conditions"></a>
+### Nested Schema for `wag.conditions`
+
+Required:
+
+- `claim` (List of String) The claim: its name, or a path into nested claims (up to 5 names).
+- `value` (String) The value to compare with. A list claim matches if any element does.
+
+Optional:
+
+- `op` (String) 'eq' (equal), 'pfx' (starts with) or 'sfx' (ends with).
 
 ## Import
 

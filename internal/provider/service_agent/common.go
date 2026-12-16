@@ -14,7 +14,7 @@ import (
 const (
 	resourceDescription = "A service agent: an AI agent that signs in to Hush with the identity of the " +
 		"workload it runs on (an AWS IAM role, a Kubernetes service account, an Azure / Entra service " +
-		"principal, a GCP service account or Vertex AI agent, a Devin session, a SPIFFE ID or any OIDC issuer) instead of a person's sign-in. It acts as itself or, when " +
+		"principal, a GCP service account or Vertex AI agent, a Devin session, a Workload Authorization Grant (e.g. Claude Managed Agents), a SPIFFE ID or any OIDC issuer) instead of a person's sign-in. It acts as itself or, when " +
 		"`acts_for_users` is on, for a signed-in user. Give it apps with a `hush_mcp_application` " +
 		"assignment rule on `agent.id`: assigning an app to all users does not cover service agents. " +
 		"A client secret is managed with `hush_service_agent_client_secret`. An identity can belong " +
@@ -83,6 +83,9 @@ const (
 	devinDesc        = "Devin sessions of a Devin organization, signing in with the session's OIDC token (`devin-oidc token --audience <issuer>`, from Cognition's `setup-devin-oidc` action, default subject keys) with the `issuer` of the `hush_agent_authorization_server` data source as its audience. Covers every session of the organization, for any user and trigger: narrow it with conditions such as `devin_trigger` or `service_user_id`."
 	devinOrgDesc     = "The Devin organization ID (`org-...`), the token's `org_id` claim."
 	devinIssuerDesc  = "The Devin URL that issues the tokens: `https://app.devin.ai` (the default), or a dedicated deployment's own URL."
+	wagDesc          = "Agents of a platform that issues Workload Authorization Grants, e.g. Claude Managed Agents: the platform trades the grant at Hush's token endpoint itself, once per token (single use, at most 5 minutes). Without `subject`, every agent of the issuer; a shared issuer then needs `conditions`."
+	wagIssuerDesc    = "The platform's issuer, e.g. `https://identity.anthropic.com/issuers/iss_...` from the `wag` credential in a Claude Managed Agents vault."
+	wagSubjectDesc   = "One agent's identifier, the grant's `sub` (e.g. `wimse://identity.anthropic.com/issuers/<iss>/agent/<agent>`). Leave it out for every agent of the issuer."
 	oidcDesc         = "Any OIDC issuer: a token from `issuer` whose `sub` is `subject`, with the `issuer` of the `hush_agent_authorization_server` data source as its audience."
 	oidcIssuerDesc   = "The issuer, an https URL whose `/.well-known/openid-configuration` is public."
 	oidcSubjectDesc  = "The token's `sub`, or with `subject_match = \"prefix\"` what it starts with: it ends " +
@@ -121,6 +124,7 @@ var credentialFields = map[string][]string{
 	client.CredentialGCP:        {"service_account_id", "service_account_email"},
 	client.CredentialGCPAgent:   {"organization_id", "project_number", "location", "engine_id", "subject_match"},
 	client.CredentialDevin:      {"issuer", "organization_id"},
+	client.CredentialWAG:        {"issuer", "subject", "subject_match"},
 	client.CredentialOIDC:       {"issuer", "subject", "subject_match"},
 }
 
@@ -261,6 +265,10 @@ func ResourceSchema() map[string]*schema.Schema {
 				validation.StringMatch(devinOrgPattern, "must be a Devin organization ID, org-..."))),
 			"issuer": {Description: devinIssuerDesc, Type: schema.TypeString, Optional: true, Default: client.DevinIssuer, ValidateFunc: https},
 		}),
+		client.CredentialWAG: credentialBlock(wagDesc, map[string]*schema.Schema{
+			"issuer":  str(wagIssuerDesc, https),
+			"subject": optionalStr(wagSubjectDesc, validation.StringLenBetween(1, 2048)),
+		}),
 		client.CredentialSPIFFE: credentialBlock(spiffeDesc, map[string]*schema.Schema{
 			"issuer": str(spiffeIssuerDesc, https),
 			"trust_domain": str(spiffeTDDesc, validation.All(validation.StringLenBetween(1, 255),
@@ -293,6 +301,7 @@ var identityFields = map[string][]string{
 	client.CredentialGCP:        {"service_account_id"},
 	client.CredentialGCPAgent:   {"project_number", "location", "engine_id"},
 	client.CredentialDevin:      {"issuer", "organization_id"},
+	client.CredentialWAG:        {"issuer", "subject"},
 	client.CredentialOIDC:       {"issuer", "subject"},
 }
 
@@ -372,6 +381,9 @@ func configuredCredentials(d getter) ([]credential, error) {
 				value, _ := block[field].(string)
 				setField(body, field, value)
 			}
+			if kind == client.CredentialWAG && body["subject"] == nil {
+				body["subject_match"] = client.SubjectMatchPrefix // every agent of the issuer
+			}
 			conditions, _ := block["conditions"].([]any)
 			if conditions := expandConditions(conditions); len(conditions) > 0 {
 				body["conditions"] = conditions
@@ -436,7 +448,7 @@ func existingCredential(c client.AgentCredential) (credential, error) {
 // either version returns.
 var optionalFields = map[string]bool{
 	"service_account": true, "path": true, "service_account_email": true,
-	"organization_id": true, "location": true, "engine_id": true,
+	"organization_id": true, "location": true, "engine_id": true, "subject": true,
 }
 
 // prefixOptional fields may be empty in a prefix credential.
@@ -505,6 +517,8 @@ func flatten(d *schema.ResourceData, agent *client.ServiceAgent) error {
 			}
 		case client.CredentialDevin:
 			block = map[string]any{"issuer": c.Issuer, "organization_id": c.OrganizationID}
+		case client.CredentialWAG:
+			block = map[string]any{"issuer": c.Issuer, "subject": c.Subject}
 		case client.CredentialSPIFFE:
 			block = map[string]any{"issuer": c.Issuer, "trust_domain": c.TrustDomain, "path": c.Path}
 		case client.CredentialOIDC:
@@ -512,7 +526,8 @@ func flatten(d *schema.ResourceData, agent *client.ServiceAgent) error {
 		default:
 			continue
 		}
-		if c.Type != client.CredentialAzure && c.Type != client.CredentialGCP && c.Type != client.CredentialDevin {
+		if c.Type != client.CredentialAzure && c.Type != client.CredentialGCP &&
+			c.Type != client.CredentialDevin && c.Type != client.CredentialWAG {
 			block["subject_match"] = client.SubjectMatchExact
 			if c.SubjectMatch == client.SubjectMatchPrefix {
 				block["subject_match"] = client.SubjectMatchPrefix
