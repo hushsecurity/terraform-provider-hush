@@ -957,3 +957,69 @@ func TestAccServiceAgentGCPAgentValidation(t *testing.T) {
 		})
 	}
 }
+
+const serviceAgentDevin = `
+resource "hush_service_agent" "test" {
+  name = "acc-devin"
+
+  devin {
+    organization_id = "org-0cfabd8fda9143ab942fbee55df51060"
+  }
+
+  devin {
+    organization_id = "org-1b2c3d"
+    issuer          = "https://acme.devinenterprise.com"
+
+    conditions {
+      claim = ["devin_trigger"]
+      value = "api"
+    }
+  }
+}
+`
+
+func TestAccServiceAgentDevin(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		ProviderFactories: providerFactories,
+		CheckDestroy:      agentsDestroyed,
+		Steps: []resource.TestStep{
+			{
+				Config: serviceAgentDevin,
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("hush_service_agent.test", "devin.#", "2"),
+					resource.TestCheckTypeSetElemNestedAttrs("hush_service_agent.test", "devin.*",
+						map[string]string{"organization_id": "org-0cfabd8fda9143ab942fbee55df51060", "issuer": "https://app.devin.ai"}),
+					resource.TestCheckTypeSetElemNestedAttrs("hush_service_agent.test", "devin.*",
+						map[string]string{"issuer": "https://acme.devinenterprise.com", "conditions.0.value": "api"}),
+					agentHolds("acc-devin", "devin", "devin"),
+				),
+			},
+			{
+				ResourceName:      "hush_service_agent.test",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+// A devin block and the oidc block it derives collide.
+func TestAccServiceAgentDevinSameAsOidc(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		ProviderFactories: providerFactories,
+		Steps: []resource.TestStep{{
+			Config: `
+resource "hush_service_agent" "test" {
+  name = "acc-devin"
+  devin {
+    organization_id = "org-0cfabd8fda9143ab942fbee55df51060"
+  }
+  oidc {
+    issuer  = "https://app.devin.ai"
+    subject = "org_id:org-0cfabd8fda9143ab942fbee55df51060"
+  }
+}`,
+			ExpectError: regexp.MustCompile(`the same identity is written twice`),
+		}},
+	})
+}

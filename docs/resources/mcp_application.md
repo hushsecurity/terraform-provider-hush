@@ -147,7 +147,7 @@ resource "hush_mcp_application" "falcon" {
 > **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
 
 - `alias` (String) Makes the application its own connection, for another account of the same server: named with this suffix, with its own sign-in per user. Applications without it, or with the same one, share a connection. Lowercase letters, digits and '-'. Fixed at creation.
-- `allowed_agents` (Set of String) Limit the application to these agent types: 'claude-code', 'claude', 'cursor', 'windsurf', 'vscode' and 'openclaw'. Leave unset, or empty, to allow any agent.
+- `allowed_agents` (Set of String) Limit the application to these agent types: 'claude-code', 'claude', 'cursor', 'windsurf', 'vscode', 'openclaw' and 'devin'. Leave unset, or empty, to allow any agent.
 - `assign_all` (Boolean) Grant the application to every user of the organization, whatever `assignment` says.
 - `assignment` (Block List) A rule granting the application to the users and agents it matches. An agent may use the application when any of the rules matches it; a rule matches when all of its `condition` blocks do. With neither this nor `assign_all`, the application is granted to no one, and users can only request access to it. (see [below for nested schema](#nestedblock--assignment))
 - `auth` (Block List, Max: 1) A fixed credential the gateway presents to the server instead of per-user OAuth, for an entry that takes one (the catalog entry's `auth_types`). Required for an entry with `auth_required`. Removing it replaces the application. (see [below for nested schema](#nestedblock--auth))

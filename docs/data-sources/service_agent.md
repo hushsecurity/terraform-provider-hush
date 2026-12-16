@@ -38,6 +38,7 @@ output "summarizer_id" {
 - `aws_iam_role` (Set of Object) An AWS IAM role, signing in with `sts:GetWebIdentityToken` tokens whose audience is the `issuer` of the `hush_agent_authorization_server` data source (`https://api.<realm>.hush-security.com/v1/deployments/<id>/agents`), not the deployment's `oidc_provider` audience. (see [below for nested schema](#nestedatt--aws_iam_role))
 - `azure` (Set of Object) An Azure / Entra service principal: a managed identity, an app registration or an Entra agent identity (e.g. a Foundry agent). It signs in with an app-only Entra token for `audience`, so it also sends `resource` (the gateway) when it signs in. The app registration must issue v2 tokens and be dedicated to Hush: anything that receives tokens for it could replay them. (see [below for nested schema](#nestedatt--azure))
 - `description` (String) What the agent does.
+- `devin` (Set of Object) Devin sessions of a Devin organization, signing in with the session's OIDC token (`devin-oidc token --audience <issuer>`, from Cognition's `setup-devin-oidc` action, default subject keys) with the `issuer` of the `hush_agent_authorization_server` data source as its audience. Covers every session of the organization, for any user and trigger: narrow it with conditions such as `devin_trigger` or `service_user_id`. (see [below for nested schema](#nestedatt--devin))
 - `enabled` (Boolean) Whether the agent can sign in.
 - `gcp_agent_engine` (Set of Object) A Vertex AI Agent Engine agent deployed with Agent Identity, signing in with its ID token (`google.oauth2.id_token.fetch_id_token`) with the `issuer` of the `hush_agent_authorization_server` data source as its audience. Accepted for up to 24 hours. (see [below for nested schema](#nestedatt--gcp_agent_engine))
 - `gcp_service_account` (Set of Object) A GCP service account, signing in with its Google-signed ID token (the metadata server's identity endpoint, `generateIdToken` or `gcloud auth print-identity-token`) with the `issuer` of the `hush_agent_authorization_server` data source as its audience. Accepted for up to an hour. (see [below for nested schema](#nestedatt--gcp_service_account))
@@ -110,6 +111,26 @@ Read-Only:
 
 <a id="nestedobjatt--azure--conditions"></a>
 ### Nested Schema for `azure.conditions`
+
+Read-Only:
+
+- `claim` (List of String)
+- `op` (String)
+- `value` (String)
+
+
+
+<a id="nestedatt--devin"></a>
+### Nested Schema for `devin`
+
+Read-Only:
+
+- `conditions` (List of Object) (see [below for nested schema](#nestedobjatt--devin--conditions))
+- `issuer` (String)
+- `organization_id` (String)
+
+<a id="nestedobjatt--devin--conditions"></a>
+### Nested Schema for `devin.conditions`
 
 Read-Only:
 

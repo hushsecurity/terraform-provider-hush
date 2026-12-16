@@ -79,6 +79,21 @@ resource "hush_service_agent" "vertex_agents" {
   }
 }
 
+# Devin sessions of one Devin organization, started through the API only.
+# The Devin environment needs Cognition's setup-devin-oidc action.
+resource "hush_service_agent" "devin" {
+  name = "devin"
+
+  devin {
+    organization_id = "org-0cfabd8fda9143ab942fbee55df51060"
+
+    conditions {
+      claim = ["devin_trigger"]
+      value = "api"
+    }
+  }
+}
+
 # A SPIRE workload, signing in with its JWT-SVID. SPIRE needs jwt_issuer
 # set and its OIDC Discovery Provider reachable at that URL.
 resource "hush_service_agent" "billing" {
