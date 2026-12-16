@@ -16,7 +16,26 @@ const (
 	AttestationCriterionTypeK8sPodLabel       AttestationCriterionType = "k8s:pod-label"
 	AttestationCriterionTypeK8sPodName        AttestationCriterionType = "k8s:pod-name"
 	AttestationCriterionTypeK8sContainerName  AttestationCriterionType = "k8s:container-name"
+
+	// A claim of the workload's JWT, verified by the policy's OIDC provider.
+	AttestationCriterionTypeJwtEquals AttestationCriterionType = "jwt:eq"
+	AttestationCriterionTypeJwtPrefix AttestationCriterionType = "jwt:pfx"
+	AttestationCriterionTypeJwtSuffix AttestationCriterionType = "jwt:sfx"
 )
+
+var K8sAttestationCriterionTypes = []AttestationCriterionType{
+	AttestationCriterionTypeK8sNamespace,
+	AttestationCriterionTypeK8sServiceAccount,
+	AttestationCriterionTypeK8sPodLabel,
+	AttestationCriterionTypeK8sPodName,
+	AttestationCriterionTypeK8sContainerName,
+}
+
+var JwtAttestationCriterionTypes = []AttestationCriterionType{
+	AttestationCriterionTypeJwtEquals,
+	AttestationCriterionTypeJwtPrefix,
+	AttestationCriterionTypeJwtSuffix,
+}
 
 type AttestationCriterion struct {
 	Type  AttestationCriterionType `json:"type"`
@@ -123,6 +142,7 @@ type AccessPolicy struct {
 	AccessCredentialID  string                 `json:"access_credential_id"`
 	AccessPrivilegeIDs  []string               `json:"access_privilege_ids,omitempty"`
 	AttestationCriteria []AttestationCriterion `json:"attestation_criteria"`
+	OidcProviderID      string                 `json:"oidc_provider_id,omitempty"`
 	DeploymentIDs       []string               `json:"deployment_ids"`
 	DeliveryConfig      any                    `json:"delivery_config"`
 	Status              string                 `json:"status,omitempty"`
@@ -138,6 +158,7 @@ type CreateAccessPolicyInput struct {
 	AccessCredentialID  string                 `json:"access_credential_id"`
 	AccessPrivilegeIDs  []string               `json:"access_privilege_ids,omitempty"`
 	AttestationCriteria []AttestationCriterion `json:"attestation_criteria"`
+	OidcProviderID      string                 `json:"oidc_provider_id,omitempty"`
 	DeploymentIDs       []string               `json:"deployment_ids"`
 	DeliveryConfig      any                    `json:"delivery_config"`
 }
@@ -151,6 +172,7 @@ type UpdateAccessPolicyInput struct {
 	AccessCredentialID  *string                 `json:"access_credential_id,omitempty"`
 	AccessPrivilegeIDs  *[]string               `json:"access_privilege_ids,omitempty"`
 	AttestationCriteria *[]AttestationCriterion `json:"attestation_criteria,omitempty"`
+	OidcProviderID      *nullableString         `json:"oidc_provider_id,omitempty"`
 	DeploymentIDs       *[]string               `json:"deployment_ids,omitempty"`
 	DeliveryConfig      any                     `json:"delivery_config,omitempty"`
 }

@@ -49,7 +49,7 @@ output "status" {
 
 - `access_credential_id` (String) The ID of the access credential
 - `access_privilege_ids` (List of String) The list of access privilege IDs
-- `attestation_criteria` (List of Object) The attestation criteria for the access policy (see [below for nested schema](#nestedatt--attestation_criteria))
+- `attestation_criteria` (List of Object) The attestation criteria for the access policy: all must match. Either `k8s:` criteria, which match a Kubernetes pod by its SPIRE identity, or `jwt:` criteria, which match the claims of the JWT a workload presents instead, for an access manager running without SPIRE, such as on EC2, and need `oidc_provider_id`; the two kinds cannot be mixed (see [below for nested schema](#nestedatt--attestation_criteria))
 - `aws_wif_delivery_config` (List of Object) AWS WIF delivery configuration for the access policy (see [below for nested schema](#nestedatt--aws_wif_delivery_config))
 - `azure_wif_delivery_config` (List of Object) Azure WIF delivery configuration for the access policy (see [below for nested schema](#nestedatt--azure_wif_delivery_config))
 - `deployment_ids` (List of String) The list of deployment IDs. Currently limited to a single deployment
@@ -59,6 +59,7 @@ output "status" {
 - `gcp_wif_delivery_config` (List of Object) GCP WIF delivery configuration for the access policy (see [below for nested schema](#nestedatt--gcp_wif_delivery_config))
 - `github_app_delivery_config` (List of Object) GitHub App delivery configuration for the access policy. The access manager mints a GitHub App installation token for the pod, writes it to the file named by `HUSH_GITHUB_TOKEN_FILE`, configures `gh` through `GH_CONFIG_DIR` and refreshes both before the token expires. Only valid with a `github_app` access credential. The API refuses a `k8s:container-name` attestation criterion on such a policy at apply, since the token reaches every container of the pod (see [below for nested schema](#nestedatt--github_app_delivery_config))
 - `name` (String) The name of the access policy
+- `oidc_provider_id` (String) The ID of the `hush_oidc_provider` that verifies the JWT a workload exchanges with the access manager for a session token, in place of a SPIRE identity. Required with `jwt:` attestation criteria and only valid with them, and with `env_delivery_config` or `sdk_delivery_config`. The API refuses at apply a policy whose criteria do not name the workload for the provider's type: see `type` of `hush_oidc_provider`
 - `priority` (Number) The priority of the access policy, from 0 to 1000. When several policies deliver the same environment variable, file or cloud identity to a workload, the one with the higher priority wins
 - `sdk_delivery_config` (List of Object) SDK delivery configuration for the access policy (see [below for nested schema](#nestedatt--sdk_delivery_config))
 - `status` (String) The status of the access policy (syncing, ok, warning, error, disabled)

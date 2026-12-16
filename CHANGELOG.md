@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Added
+
+* **Access manager without SPIRE (JWT callers)**: workloads can now identify themselves to the access manager with a JWT instead of a SPIRE identity, so an access manager serving only JWT callers needs neither SPIRE nor Kubernetes and can run on EC2. `hush_oidc_provider` (and its data source, by ID or name) manages the issuer whose tokens it accepts. `type = "aws"` takes an AWS account's outbound identity federation issuer, `https://<uuid>.tokens.sts.global.api.aws`, whose tokens any IAM role allowed `sts:GetWebIdentityToken` can get, and Hush derives its `jwks_uri`; `type = "custom"`, the default, takes any issuer with its `jwks_uri`. `type` cannot change in place, and Hush refuses to delete a provider an access policy uses, so a provider a policy uses needs `lifecycle { create_before_destroy = true }` for `type` to change. `hush_access_policy` takes `oidc_provider_id` and `jwt:eq`, `jwt:pfx` and `jwt:sfx` attestation criteria, whose `key` is a claim name; the workload exchanges its JWT with the access manager for a session token and fetches the secrets of the policies its claims match. The plan refuses `jwt:` criteria without `oidc_provider_id` or mixed with `k8s:` ones, `oidc_provider_id` without `jwt:` criteria or with a delivery other than `env_delivery_config` and `sdk_delivery_config`, and a `jwt:` criterion without a `key`, with a `:` in it or with an empty `value`. Removing `oidc_provider_id` clears it. The API refuses at apply a policy that does not name the workload for its provider's type: for `aws`, a `jwt:eq` on `sub` with a role ARN or a `jwt:pfx` on a role path ending in `/` below the root; for `custom`, a `jwt:eq` or `jwt:pfx` on `sub`. Needs a Hush release with OIDC providers, and an access manager with JWT authentication enabled.
+
 ## [1.48.0] - 2026-12-20
 
 ### Added
