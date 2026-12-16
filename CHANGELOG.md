@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Added
+
+* **Devin service agent credentials**: a `devin` block on `hush_service_agent` (and its data source) binds the Devin sessions of a Devin organization, signing in with the session's OIDC token: `organization_id`, and `issuer` for a dedicated Devin deployment (default `https://app.devin.ai`). `allowed_agents` on `hush_mcp_application` and `hush_api_application` takes `devin`. Needs a Hush release with the `devin` credential type.
+
 ## [1.45.0] - 2026-12-16
 
 ### Added

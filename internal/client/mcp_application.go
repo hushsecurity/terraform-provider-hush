@@ -44,7 +44,7 @@ type RateLimitIn struct {
 }
 
 // The agent types an application can be limited to.
-var AgentTypes = []string{"claude-code", "claude", "cursor", "windsurf", "vscode", "openclaw"}
+var AgentTypes = []string{"claude-code", "claude", "cursor", "windsurf", "vscode", "openclaw", "devin"}
 
 type ToolGroup struct {
 	Type      string `json:"type"`

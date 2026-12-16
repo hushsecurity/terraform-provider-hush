@@ -179,6 +179,11 @@ func derive(c map[string]any) {
 		}
 		c["issuer"] = "https://sts.googleapis.com/v1/" + parent + "/locations/global/workloadIdentityPools/" + domain
 		c["subject"] = "spiffe://" + domain + path
+	case "devin":
+		if c["issuer"] == nil {
+			c["issuer"] = "https://app.devin.ai"
+		}
+		c["subject"] = fmt.Sprintf("org_id:%v", c["organization_id"])
 	case "spiffe":
 		path, _ := c["path"].(string)
 		if path == "" {

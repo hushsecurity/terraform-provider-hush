@@ -19,13 +19,17 @@ const (
 	CredentialSPIFFE       = "spiffe"
 	CredentialGCP          = "gcp_service_account"
 	CredentialGCPAgent     = "gcp_agent_engine"
+	CredentialDevin        = "devin"
 	CredentialOIDC         = "oidc"
 	CredentialClientSecret = "client_secret"
 )
 
+// DevinIssuer is the devin credential's issuer unless a dedicated deployment sets its own.
+const DevinIssuer = "https://app.devin.ai"
+
 // FederatedCredentialTypes are the types managed inline on hush_service_agent.
 var FederatedCredentialTypes = []string{
-	CredentialAWSIAMRole, CredentialKubernetes, CredentialAzure, CredentialSPIFFE, CredentialGCP, CredentialGCPAgent, CredentialOIDC,
+	CredentialAWSIAMRole, CredentialKubernetes, CredentialAzure, CredentialSPIFFE, CredentialGCP, CredentialGCPAgent, CredentialDevin, CredentialOIDC,
 }
 
 // heimdall's limits per agent.
@@ -96,7 +100,7 @@ type AgentCredential struct {
 	// gcp_service_account
 	ServiceAccountID    string `json:"service_account_id,omitempty"`
 	ServiceAccountEmail string `json:"service_account_email,omitempty"`
-	// gcp_agent_engine
+	// gcp_agent_engine, devin
 	OrganizationID string `json:"organization_id,omitempty"`
 	ProjectNumber  string `json:"project_number,omitempty"`
 	Location       string `json:"location,omitempty"`
