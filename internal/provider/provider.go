@@ -63,6 +63,7 @@ import (
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/mysql_access_privilege"
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/notification_channel"
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/notification_configuration"
+	"github.com/hushsecurity/terraform-provider-hush/internal/provider/oidc_provider"
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/openai_access_credential"
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/openai_access_privilege"
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/pinot_access_credential"
@@ -204,6 +205,7 @@ func New(version string) func() *schema.Provider {
 				"hush_unit_access_credential":           unit_access_credential.Resource(),
 				"hush_unit_access_privilege":            unit_access_privilege.Resource(),
 				"hush_sonatype_integration":             sonatype_integration.Resource(),
+				"hush_oidc_provider":                    oidc_provider.Resource(),
 				"hush_secret_store":                     secret_store.Resource(),
 				"hush_kafka_access_credential":          kafka_access_credential.Resource(),
 				"hush_kafka_access_privilege":           kafka_access_privilege.Resource(),
@@ -288,6 +290,7 @@ func New(version string) func() *schema.Provider {
 				"hush_unit_access_credential":           unit_access_credential.DataSource(),
 				"hush_unit_access_privilege":            unit_access_privilege.DataSource(),
 				"hush_sonatype_integration":             sonatype_integration.DataSource(),
+				"hush_oidc_provider":                    oidc_provider.DataSource(),
 				"hush_secret_store":                     secret_store.DataSource(),
 				"hush_kafka_access_credential":          kafka_access_credential.DataSource(),
 				"hush_kafka_access_privilege":           kafka_access_privilege.DataSource(),
