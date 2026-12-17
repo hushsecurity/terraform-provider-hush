@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [1.47.0] - 2026-12-17
+
 ### Added
 
 * **Claude agent service agent credentials**: a `claude` block on `hush_service_agent` (and its data source) binds the Claude agents of a Claude organization, such as Claude in Slack, signing in with Anthropic's agent identity token: `organization_id`, and `agent_id` for one agent (left out: every agent of the organization; narrow it with `conditions` such as `slack_channel_id`).
