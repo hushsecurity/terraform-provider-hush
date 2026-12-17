@@ -23,7 +23,8 @@ func Resource() *schema.Resource {
 			StateContext: schema.ImportStatePassthroughContext,
 		},
 
-		Schema: AccessPolicyResourceSchema(),
+		Schema:        AccessPolicyResourceSchema(),
+		CustomizeDiff: customizeDiff,
 	}
 }
 
@@ -37,6 +38,7 @@ func resourceAccessPolicyCreate(ctx context.Context, d *schema.ResourceData, met
 		AccessCredentialID:  d.Get("access_credential_id").(string),
 		DeploymentIDs:       expandStringList(d.Get("deployment_ids").([]any)),
 		AttestationCriteria: expandAttestationCriteria(d.Get("attestation_criteria").([]any)),
+		OidcProviderID:      d.Get("oidc_provider_id").(string),
 		DeliveryConfig:      expandDeliveryConfig(d),
 	}
 
@@ -105,6 +107,10 @@ func resourceAccessPolicyUpdate(ctx context.Context, d *schema.ResourceData, met
 	if d.HasChange("attestation_criteria") {
 		criteria := expandAttestationCriteria(d.Get("attestation_criteria").([]any))
 		input.AttestationCriteria = &criteria
+	}
+
+	if d.HasChange("oidc_provider_id") {
+		input.OidcProviderID = client.NewNullableString(d.Get("oidc_provider_id").(string))
 	}
 
 	if d.HasChanges(deliveryConfigExactlyOneOf...) {

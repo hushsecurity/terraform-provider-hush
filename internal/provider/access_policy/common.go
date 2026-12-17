@@ -14,15 +14,31 @@ import (
 )
 
 const (
-	idDesc                      = "The ID of the access policy"
-	nameDesc                    = "The name of the access policy"
-	descriptionDesc             = "The description of the access policy"
-	enabledDesc                 = "Whether the access policy is enabled"
-	priorityDesc                = "The priority of the access policy, from 0 to 1000. When several policies deliver the same environment variable, file or cloud identity to a workload, the one with the higher priority wins"
-	accessCredentialIDDesc      = "The ID of the access credential"
-	accessPrivilegeIDsDesc      = "The list of access privilege IDs"
-	deploymentIDsDesc           = "The list of deployment IDs. Currently limited to a single deployment"
-	attestationCriteriaDesc     = "The attestation criteria for the access policy"
+	idDesc                  = "The ID of the access policy"
+	nameDesc                = "The name of the access policy"
+	descriptionDesc         = "The description of the access policy"
+	enabledDesc             = "Whether the access policy is enabled"
+	priorityDesc            = "The priority of the access policy, from 0 to 1000. When several policies deliver the same environment variable, file or cloud identity to a workload, the one with the higher priority wins"
+	accessCredentialIDDesc  = "The ID of the access credential"
+	accessPrivilegeIDsDesc  = "The list of access privilege IDs"
+	deploymentIDsDesc       = "The list of deployment IDs. Currently limited to a single deployment"
+	attestationCriteriaDesc = "The attestation criteria for the access policy: all must match. " +
+		"Either `k8s:` criteria, which match a Kubernetes pod by its SPIRE identity, or `jwt:` " +
+		"criteria, which match the claims of the JWT a workload presents instead, for an " +
+		"access manager running without SPIRE, such as on EC2, and need `oidc_provider_id`; " +
+		"the two kinds cannot be mixed"
+	criterionTypeDesc = "The type of attestation criterion: `k8s:ns`, `k8s:sa`, `k8s:pod-label`, " +
+		"`k8s:pod-name` or `k8s:container-name`, or a claim of the workload's JWT: `jwt:eq` " +
+		"(equals), `jwt:pfx` (starts with) or `jwt:sfx` (ends with)"
+	criterionValueDesc = "The value of the attestation criterion. Not empty for a `jwt:` type"
+	criterionKeyDesc   = "The label name for `k8s:pod-label`, or the claim name, without `:`, " +
+		"for a `jwt:` type. The claim must be a top-level string or list of strings"
+	oidcProviderIDDesc = "The ID of the `hush_oidc_provider` that verifies the JWT a " +
+		"workload exchanges with the access manager for a session token, in place of a SPIRE " +
+		"identity. Required with `jwt:` attestation criteria and " +
+		"only valid with them, and with `env_delivery_config` or `sdk_delivery_config`. The " +
+		"API refuses at apply a policy whose criteria do not name the workload for the " +
+		"provider's type: see `type` of `hush_oidc_provider`"
 	envDeliveryConfigDesc       = "Environment variable delivery configuration for the access policy"
 	volumeDeliveryConfigDesc    = "Volume mount delivery configuration for the access policy"
 	awsWifDeliveryConfigDesc    = "AWS WIF delivery configuration for the access policy"
@@ -117,21 +133,27 @@ func AccessPolicyResourceSchema() map[string]*schema.Schema {
 					"type": {
 						Type:         schema.TypeString,
 						Required:     true,
-						ValidateFunc: validation.StringInSlice([]string{"k8s:ns", "k8s:sa", "k8s:pod-label", "k8s:pod-name", "k8s:container-name"}, false),
-						Description:  "The type of attestation criterion (k8s:ns, k8s:sa, k8s:pod-label, k8s:pod-name, or k8s:container-name)",
+						ValidateFunc: validation.StringInSlice(criterionTypeNames(), false),
+						Description:  criterionTypeDesc,
 					},
 					"value": {
 						Type:        schema.TypeString,
 						Required:    true,
-						Description: "The value of the attestation criterion",
+						Description: criterionValueDesc,
 					},
 					"key": {
 						Type:        schema.TypeString,
 						Optional:    true,
-						Description: "The key for label type criterion",
+						Description: criterionKeyDesc,
 					},
 				},
 			},
+		},
+		"oidc_provider_id": {
+			Type:         schema.TypeString,
+			Optional:     true,
+			Description:  oidcProviderIDDesc,
+			ValidateFunc: validation.StringMatch(regexp.MustCompile(`^uca-`), "oidc_provider_id must start with 'uca-'"),
 		},
 		"env_delivery_config": {
 			Type:         schema.TypeList,
@@ -409,20 +431,25 @@ func AccessPolicyDataSourceSchema() map[string]*schema.Schema {
 					"type": {
 						Type:        schema.TypeString,
 						Computed:    true,
-						Description: "The type of attestation criterion (k8s:ns, k8s:sa, k8s:pod-label, k8s:pod-name, or k8s:container-name)",
+						Description: criterionTypeDesc,
 					},
 					"value": {
 						Type:        schema.TypeString,
 						Computed:    true,
-						Description: "The value of the attestation criterion",
+						Description: criterionValueDesc,
 					},
 					"key": {
 						Type:        schema.TypeString,
 						Computed:    true,
-						Description: "The key for label type criterion",
+						Description: criterionKeyDesc,
 					},
 				},
 			},
+		},
+		"oidc_provider_id": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: oidcProviderIDDesc,
 		},
 		"env_delivery_config": {
 			Type:        schema.TypeList,
@@ -649,6 +676,7 @@ func setAccessPolicyFields(d *schema.ResourceData, policy *client.AccessPolicy) 
 		"access_privilege_ids": policy.AccessPrivilegeIDs,
 		"deployment_ids":       policy.DeploymentIDs,
 		"attestation_criteria": flattenAttestationCriteria(policy.AttestationCriteria),
+		"oidc_provider_id":     policy.OidcProviderID,
 		"status":               policy.Status,
 		"status_detail":        policy.StatusDetail,
 	}
@@ -1064,4 +1092,12 @@ func isNotFoundError(err error) bool {
 		return apiErr.StatusCode == 404
 	}
 	return false
+}
+
+func criterionTypeNames() []string {
+	var names []string
+	for _, t := range append(client.K8sAttestationCriterionTypes, client.JwtAttestationCriterionTypes...) {
+		names = append(names, string(t))
+	}
+	return names
 }

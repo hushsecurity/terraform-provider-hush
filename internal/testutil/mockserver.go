@@ -504,6 +504,7 @@ func (ms *MockServer) getIDPrefix(resourceKey string) string {
 		"notification_configurations": "ncf",
 		"integrations":                "int",
 		"secret_stores":               "sst",
+		"oidc_providers":              "uca",
 	}
 	// Check for base resource type
 	for base, prefix := range prefixes {
