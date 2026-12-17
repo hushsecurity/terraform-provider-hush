@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Fixed
+
+* **Unit credentials need hush-am 0.38.0**: `hush_unit_access_credential` documented hush-am 0.35.1 as its minimum, but the first chart whose access manager carries the Unit connector is 0.38.0. A Hush release with the corrected minimum refuses a Unit credential on a deployment running an older chart at apply.
+
 ## [1.46.0] - 2026-12-16
 
 ### Added

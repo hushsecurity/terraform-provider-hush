@@ -3,12 +3,12 @@
 page_title: "hush_unit_access_credential Resource - terraform-provider-hush"
 subcategory: ""
 description: |-
-  Manage Unit (unit.co) dynamic access credentials in the Hush Security platform. With an Org API token, the access manager mints an Org API token of the same Unit user per policy version, with the privilege's scopes, hands the workload api_token and api_url, and deletes the token on rotation. Any Unit Org API token can mint further tokens of its user, which Hush never revokes. Needs hush-am 0.35.1 or later on the deployment.
+  Manage Unit (unit.co) dynamic access credentials in the Hush Security platform. With an Org API token, the access manager mints an Org API token of the same Unit user per policy version, with the privilege's scopes, hands the workload api_token and api_url, and deletes the token on rotation. Any Unit Org API token can mint further tokens of its user, which Hush never revokes. Needs hush-am 0.38.0 or later on the deployment.
 ---
 
 # hush_unit_access_credential (Resource)
 
-Manage Unit (unit.co) dynamic access credentials in the Hush Security platform. With an Org API token, the access manager mints an Org API token of the same Unit user per policy version, with the privilege's scopes, hands the workload `api_token` and `api_url`, and deletes the token on rotation. Any Unit Org API token can mint further tokens of its user, which Hush never revokes. Needs hush-am 0.35.1 or later on the deployment.
+Manage Unit (unit.co) dynamic access credentials in the Hush Security platform. With an Org API token, the access manager mints an Org API token of the same Unit user per policy version, with the privilege's scopes, hands the workload `api_token` and `api_url`, and deletes the token on rotation. Any Unit Org API token can mint further tokens of its user, which Hush never revokes. Needs hush-am 0.38.0 or later on the deployment.
 
 ## Example Usage
 
