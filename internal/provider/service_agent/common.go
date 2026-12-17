@@ -14,7 +14,7 @@ import (
 const (
 	resourceDescription = "A service agent: an AI agent that signs in to Hush with the identity of the " +
 		"workload it runs on (an AWS IAM role, a Kubernetes service account, an Azure / Entra service " +
-		"principal, a GCP service account or Vertex AI agent, a Devin session, a Workload Authorization Grant (e.g. Claude Managed Agents), a SPIFFE ID or any OIDC issuer) instead of a person's sign-in. It acts as itself or, when " +
+		"principal, a GCP service account or Vertex AI agent, a Claude agent, a Devin session, a Workload Authorization Grant (e.g. Claude Managed Agents), a SPIFFE ID or any OIDC issuer) instead of a person's sign-in. It acts as itself or, when " +
 		"`acts_for_users` is on, for a signed-in user. Give it apps with a `hush_mcp_application` " +
 		"assignment rule on `agent.id`: assigning an app to all users does not cover service agents. " +
 		"A client secret is managed with `hush_service_agent_client_secret`. An identity can belong " +
@@ -80,6 +80,9 @@ const (
 	gcpProjectDesc   = "The project number (not its ID)."
 	gcpLocDesc       = "The agent's region, e.g. `us-central1`. Leave it out, with `subject_match = \"prefix\"`, for every agent in the project."
 	gcpEngineDesc    = "The agent's reasoning engine ID. Leave it out, with `subject_match = \"prefix\"`, for every agent in the location (or project)."
+	claudeDesc       = "Claude agents of a Claude organization, such as Claude in Slack, signing in with Anthropic's agent identity token; Claude requests the Hush token itself. Without `agent_id`, every agent of the organization: narrow it with conditions such as `slack_channel_id`."
+	claudeOrgDesc    = "The Claude organization ID (`org_...`), shown as Tenant ID in the Claude console's Connect an authorization server."
+	claudeAgentDesc  = "One Claude agent (`cagt_...`). Leave it out for every agent of the organization."
 	devinDesc        = "Devin sessions of a Devin organization, signing in with the session's OIDC token (`devin-oidc token --audience <issuer>`, from Cognition's `setup-devin-oidc` action, default subject keys) with the `issuer` of the `hush_agent_authorization_server` data source as its audience. Covers every session of the organization, for any user and trigger: narrow it with conditions such as `devin_trigger` or `service_user_id`."
 	devinOrgDesc     = "The Devin organization ID (`org-...`), the token's `org_id` claim."
 	devinIssuerDesc  = "The Devin URL that issues the tokens: `https://app.devin.ai` (the default), or a dedicated deployment's own URL."
@@ -101,17 +104,19 @@ const (
 )
 
 var (
-	awsRolePattern    = regexp.MustCompile(`^arn:aws[a-z-]*:iam::\d{12}:role/[\w+=,.@/-]+$`)
-	k8sNSPattern      = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
-	k8sSAPattern      = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$`)
-	devinOrgPattern   = regexp.MustCompile(`^org-[A-Za-z0-9]+$`)
-	gcpLocPattern     = regexp.MustCompile(`^[a-z0-9-]{1,64}$`)
-	gcpIDPattern      = regexp.MustCompile(`^[0-9]{1,32}$`)
-	gcpEmailPattern   = regexp.MustCompile(`^[a-z0-9._-]+@([a-z0-9-]+\.)*gserviceaccount\.com$`)
-	spiffeTDPattern   = regexp.MustCompile(`^[a-z0-9_-]+(\.[a-z0-9_-]+)*$`)
-	spiffePathPattern = regexp.MustCompile(`^(/[A-Za-z0-9._-]+)+/?$`)
-	dotSegment        = regexp.MustCompile(`/\.\.?(/|$)`)
-	guidPattern       = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+	awsRolePattern     = regexp.MustCompile(`^arn:aws[a-z-]*:iam::\d{12}:role/[\w+=,.@/-]+$`)
+	k8sNSPattern       = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
+	k8sSAPattern       = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$`)
+	claudeOrgPattern   = regexp.MustCompile(`^org_[A-Za-z0-9_-]+$`)
+	claudeAgentPattern = regexp.MustCompile(`^cagt_[A-Za-z0-9_-]+$`)
+	devinOrgPattern    = regexp.MustCompile(`^org-[A-Za-z0-9]+$`)
+	gcpLocPattern      = regexp.MustCompile(`^[a-z0-9-]{1,64}$`)
+	gcpIDPattern       = regexp.MustCompile(`^[0-9]{1,32}$`)
+	gcpEmailPattern    = regexp.MustCompile(`^[a-z0-9._-]+@([a-z0-9-]+\.)*gserviceaccount\.com$`)
+	spiffeTDPattern    = regexp.MustCompile(`^[a-z0-9_-]+(\.[a-z0-9_-]+)*$`)
+	spiffePathPattern  = regexp.MustCompile(`^(/[A-Za-z0-9._-]+)+/?$`)
+	dotSegment         = regexp.MustCompile(`/\.\.?(/|$)`)
+	guidPattern        = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 )
 
 // credentialFields are each federated type's own fields, in the order they
@@ -123,6 +128,7 @@ var credentialFields = map[string][]string{
 	client.CredentialSPIFFE:     {"issuer", "trust_domain", "path", "subject_match"},
 	client.CredentialGCP:        {"service_account_id", "service_account_email"},
 	client.CredentialGCPAgent:   {"organization_id", "project_number", "location", "engine_id", "subject_match"},
+	client.CredentialClaude:     {"organization_id", "agent_id", "subject_match"},
 	client.CredentialDevin:      {"issuer", "organization_id"},
 	client.CredentialWAG:        {"issuer", "subject", "subject_match"},
 	client.CredentialOIDC:       {"issuer", "subject", "subject_match"},
@@ -260,6 +266,12 @@ func ResourceSchema() map[string]*schema.Schema {
 			"engine_id":       optionalStr(gcpEngineDesc, validation.StringMatch(gcpIDPattern, "must be numeric")),
 			"subject_match":   subjectMatchSchema(),
 		}),
+		client.CredentialClaude: credentialBlock(claudeDesc, map[string]*schema.Schema{
+			"organization_id": str(claudeOrgDesc, validation.All(validation.StringLenBetween(1, 128),
+				validation.StringMatch(claudeOrgPattern, "must be a Claude organization ID, org_..."))),
+			"agent_id": optionalStr(claudeAgentDesc, validation.All(validation.StringLenBetween(1, 128),
+				validation.StringMatch(claudeAgentPattern, "must be a Claude agent ID, cagt_..."))),
+		}),
 		client.CredentialDevin: credentialBlock(devinDesc, map[string]*schema.Schema{
 			"organization_id": str(devinOrgDesc, validation.All(validation.StringLenBetween(1, 128),
 				validation.StringMatch(devinOrgPattern, "must be a Devin organization ID, org-..."))),
@@ -300,6 +312,7 @@ var identityFields = map[string][]string{
 	client.CredentialSPIFFE:     {"issuer", "trust_domain", "path"},
 	client.CredentialGCP:        {"service_account_id"},
 	client.CredentialGCPAgent:   {"project_number", "location", "engine_id"},
+	client.CredentialClaude:     {"organization_id", "agent_id"},
 	client.CredentialDevin:      {"issuer", "organization_id"},
 	client.CredentialWAG:        {"issuer", "subject"},
 	client.CredentialOIDC:       {"issuer", "subject"},
@@ -352,6 +365,8 @@ func identityOf(body map[string]any) (issuer, subject string) {
 		}
 		return "https://sts.googleapis.com/v1/" + parent + "/locations/global/workloadIdentityPools/" + domain,
 			"spiffe://" + domain + path
+	case client.CredentialClaude:
+		return client.ClaudeIssuer, "wimse://identity.anthropic.com/org/" + field("organization_id") + "/agent/" + field("agent_id")
 	case client.CredentialDevin:
 		return field("issuer"), "org_id:" + field("organization_id")
 	case client.CredentialSPIFFE:
@@ -381,8 +396,9 @@ func configuredCredentials(d getter) ([]credential, error) {
 				value, _ := block[field].(string)
 				setField(body, field, value)
 			}
-			if kind == client.CredentialWAG && body["subject"] == nil {
-				body["subject_match"] = client.SubjectMatchPrefix // every agent of the issuer
+			if kind == client.CredentialWAG && body["subject"] == nil ||
+				kind == client.CredentialClaude && body["agent_id"] == nil {
+				body["subject_match"] = client.SubjectMatchPrefix // every agent of the issuer or org
 			}
 			conditions, _ := block["conditions"].([]any)
 			if conditions := expandConditions(conditions); len(conditions) > 0 {
@@ -429,7 +445,7 @@ func existingCredential(c client.AgentCredential) (credential, error) {
 		"trust_domain": c.TrustDomain, "path": c.Path,
 		"service_account_id": c.ServiceAccountID, "service_account_email": c.ServiceAccountEmail,
 		"organization_id": c.OrganizationID, "project_number": c.ProjectNumber, "location": c.Location,
-		"engine_id": c.EngineID, "subject_match": c.SubjectMatch,
+		"engine_id": c.EngineID, "subject_match": c.SubjectMatch, "agent_id": c.AgentID,
 	}
 	for _, field := range credentialFields[c.Type] {
 		setField(body, field, values[field])
@@ -448,7 +464,7 @@ func existingCredential(c client.AgentCredential) (credential, error) {
 // either version returns.
 var optionalFields = map[string]bool{
 	"service_account": true, "path": true, "service_account_email": true,
-	"organization_id": true, "location": true, "engine_id": true, "subject": true,
+	"organization_id": true, "location": true, "engine_id": true, "subject": true, "agent_id": true,
 }
 
 // prefixOptional fields may be empty in a prefix credential.
@@ -515,6 +531,8 @@ func flatten(d *schema.ResourceData, agent *client.ServiceAgent) error {
 				"organization_id": c.OrganizationID, "project_number": c.ProjectNumber,
 				"location": c.Location, "engine_id": c.EngineID,
 			}
+		case client.CredentialClaude:
+			block = map[string]any{"organization_id": c.OrganizationID, "agent_id": c.AgentID}
 		case client.CredentialDevin:
 			block = map[string]any{"issuer": c.Issuer, "organization_id": c.OrganizationID}
 		case client.CredentialWAG:
@@ -527,7 +545,8 @@ func flatten(d *schema.ResourceData, agent *client.ServiceAgent) error {
 			continue
 		}
 		if c.Type != client.CredentialAzure && c.Type != client.CredentialGCP &&
-			c.Type != client.CredentialDevin && c.Type != client.CredentialWAG {
+			c.Type != client.CredentialDevin && c.Type != client.CredentialWAG &&
+			c.Type != client.CredentialClaude {
 			block["subject_match"] = client.SubjectMatchExact
 			if c.SubjectMatch == client.SubjectMatchPrefix {
 				block["subject_match"] = client.SubjectMatchPrefix

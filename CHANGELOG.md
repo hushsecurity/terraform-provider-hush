@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Added
+
+* **Claude agent service agent credentials**: a `claude` block on `hush_service_agent` (and its data source) binds the Claude agents of a Claude organization, such as Claude in Slack, signing in with Anthropic's agent identity token: `organization_id`, and `agent_id` for one agent (left out: every agent of the organization; narrow it with `conditions` such as `slack_channel_id`).
+
 ### Fixed
 
 * **Unit credentials need hush-am 0.38.0**: `hush_unit_access_credential` documented hush-am 0.35.1 as its minimum, but the first chart whose access manager carries the Unit connector is 0.38.0. A Hush release with the corrected minimum refuses a Unit credential on a deployment running an older chart at apply.

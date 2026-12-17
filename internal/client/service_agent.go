@@ -19,18 +19,22 @@ const (
 	CredentialSPIFFE       = "spiffe"
 	CredentialGCP          = "gcp_service_account"
 	CredentialGCPAgent     = "gcp_agent_engine"
+	CredentialClaude       = "claude"
 	CredentialDevin        = "devin"
 	CredentialWAG          = "wag"
 	CredentialOIDC         = "oidc"
 	CredentialClientSecret = "client_secret"
 )
 
+// ClaudeIssuer issues every Claude organization's agent tokens.
+const ClaudeIssuer = "https://identity.anthropic.com/agents"
+
 // DevinIssuer is the devin credential's issuer unless a dedicated deployment sets its own.
 const DevinIssuer = "https://app.devin.ai"
 
 // FederatedCredentialTypes are the types managed inline on hush_service_agent.
 var FederatedCredentialTypes = []string{
-	CredentialAWSIAMRole, CredentialKubernetes, CredentialAzure, CredentialSPIFFE, CredentialGCP, CredentialGCPAgent, CredentialDevin, CredentialWAG, CredentialOIDC,
+	CredentialAWSIAMRole, CredentialKubernetes, CredentialAzure, CredentialSPIFFE, CredentialGCP, CredentialGCPAgent, CredentialClaude, CredentialDevin, CredentialWAG, CredentialOIDC,
 }
 
 // heimdall's limits per agent.
@@ -101,8 +105,9 @@ type AgentCredential struct {
 	// gcp_service_account
 	ServiceAccountID    string `json:"service_account_id,omitempty"`
 	ServiceAccountEmail string `json:"service_account_email,omitempty"`
-	// gcp_agent_engine, devin
+	// gcp_agent_engine, devin, claude
 	OrganizationID string `json:"organization_id,omitempty"`
+	AgentID        string `json:"agent_id,omitempty"` // claude
 	ProjectNumber  string `json:"project_number,omitempty"`
 	Location       string `json:"location,omitempty"`
 	EngineID       string `json:"engine_id,omitempty"`

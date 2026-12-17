@@ -179,6 +179,10 @@ func derive(c map[string]any) {
 		}
 		c["issuer"] = "https://sts.googleapis.com/v1/" + parent + "/locations/global/workloadIdentityPools/" + domain
 		c["subject"] = "spiffe://" + domain + path
+	case "claude":
+		c["issuer"] = "https://identity.anthropic.com/agents"
+		agent, _ := c["agent_id"].(string)
+		c["subject"] = fmt.Sprintf("wimse://identity.anthropic.com/org/%v/agent/%s", c["organization_id"], agent)
 	case "wag":
 		if c["subject"] == nil {
 			c["subject"] = ""

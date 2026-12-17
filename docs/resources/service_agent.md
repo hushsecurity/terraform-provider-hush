@@ -3,12 +3,12 @@
 page_title: "hush_service_agent Resource - terraform-provider-hush"
 subcategory: ""
 description: |-
-  A service agent: an AI agent that signs in to Hush with the identity of the workload it runs on (an AWS IAM role, a Kubernetes service account, an Azure / Entra service principal, a GCP service account or Vertex AI agent, a Devin session, a Workload Authorization Grant (e.g. Claude Managed Agents), a SPIFFE ID or any OIDC issuer) instead of a person's sign-in. It acts as itself or, when acts_for_users is on, for a signed-in user. Give it apps with a hush_mcp_application assignment rule on agent.id: assigning an app to all users does not cover service agents. A client secret is managed with hush_service_agent_client_secret. An identity can belong to one agent at a time: to move it to another agent, remove it from the first in one apply and add it to the second in the next.
+  A service agent: an AI agent that signs in to Hush with the identity of the workload it runs on (an AWS IAM role, a Kubernetes service account, an Azure / Entra service principal, a GCP service account or Vertex AI agent, a Claude agent, a Devin session, a Workload Authorization Grant (e.g. Claude Managed Agents), a SPIFFE ID or any OIDC issuer) instead of a person's sign-in. It acts as itself or, when acts_for_users is on, for a signed-in user. Give it apps with a hush_mcp_application assignment rule on agent.id: assigning an app to all users does not cover service agents. A client secret is managed with hush_service_agent_client_secret. An identity can belong to one agent at a time: to move it to another agent, remove it from the first in one apply and add it to the second in the next.
 ---
 
 # hush_service_agent (Resource)
 
-A service agent: an AI agent that signs in to Hush with the identity of the workload it runs on (an AWS IAM role, a Kubernetes service account, an Azure / Entra service principal, a GCP service account or Vertex AI agent, a Devin session, a Workload Authorization Grant (e.g. Claude Managed Agents), a SPIFFE ID or any OIDC issuer) instead of a person's sign-in. It acts as itself or, when `acts_for_users` is on, for a signed-in user. Give it apps with a `hush_mcp_application` assignment rule on `agent.id`: assigning an app to all users does not cover service agents. A client secret is managed with `hush_service_agent_client_secret`. An identity can belong to one agent at a time: to move it to another agent, remove it from the first in one apply and add it to the second in the next.
+A service agent: an AI agent that signs in to Hush with the identity of the workload it runs on (an AWS IAM role, a Kubernetes service account, an Azure / Entra service principal, a GCP service account or Vertex AI agent, a Claude agent, a Devin session, a Workload Authorization Grant (e.g. Claude Managed Agents), a SPIFFE ID or any OIDC issuer) instead of a person's sign-in. It acts as itself or, when `acts_for_users` is on, for a signed-in user. Give it apps with a `hush_mcp_application` assignment rule on `agent.id`: assigning an app to all users does not cover service agents. A client secret is managed with `hush_service_agent_client_secret`. An identity can belong to one agent at a time: to move it to another agent, remove it from the first in one apply and add it to the second in the next.
 
 ## Example Usage
 
@@ -109,6 +109,20 @@ resource "hush_service_agent" "devin" {
   }
 }
 
+# Claude in Slack: every agent of one Claude organization, in one Slack channel.
+resource "hush_service_agent" "support_bot" {
+  name = "support-bot"
+
+  claude {
+    organization_id = "org_0123456789abcdef"
+
+    conditions {
+      claim = ["slack_channel_id"]
+      value = "C0123456789"
+    }
+  }
+}
+
 # Every Claude Managed Agent of one Claude organization: the issuer is the one
 # the wag credential in its Managed Agents vault returns.
 resource "hush_service_agent" "managed_agents" {
@@ -163,6 +177,7 @@ output "summarizer_resource" {
 - `assignment` (Block List) A rule naming users the agent may act for: any user matching one of the rules; a rule matches when all of its `condition` blocks do. Without any, the agent may act for every user of the gateway's identity provider. Takes effect with `acts_for_users`. (see [below for nested schema](#nestedblock--assignment))
 - `aws_iam_role` (Block Set) An AWS IAM role, signing in with `sts:GetWebIdentityToken` tokens whose audience is the `issuer` of the `hush_agent_authorization_server` data source (`https://api.<realm>.hush-security.com/v1/deployments/<id>/agents`), not the deployment's `oidc_provider` audience. (see [below for nested schema](#nestedblock--aws_iam_role))
 - `azure` (Block Set) An Azure / Entra service principal: a managed identity, an app registration or an Entra agent identity (e.g. a Foundry agent). It signs in with an app-only Entra token for `audience`, so it also sends `resource` (the gateway) when it signs in. The app registration must issue v2 tokens and be dedicated to Hush: anything that receives tokens for it could replay them. (see [below for nested schema](#nestedblock--azure))
+- `claude` (Block Set) Claude agents of a Claude organization, such as Claude in Slack, signing in with Anthropic's agent identity token; Claude requests the Hush token itself. Without `agent_id`, every agent of the organization: narrow it with conditions such as `slack_channel_id`. (see [below for nested schema](#nestedblock--claude))
 - `description` (String) What the agent does.
 - `devin` (Block Set) Devin sessions of a Devin organization, signing in with the session's OIDC token (`devin-oidc token --audience <issuer>`, from Cognition's `setup-devin-oidc` action, default subject keys) with the `issuer` of the `hush_agent_authorization_server` data source as its audience. Covers every session of the organization, for any user and trigger: narrow it with conditions such as `devin_trigger` or `service_user_id`. (see [below for nested schema](#nestedblock--devin))
 - `enabled` (Boolean) Whether the agent can sign in.
@@ -254,6 +269,32 @@ Optional:
 
 <a id="nestedblock--azure--conditions"></a>
 ### Nested Schema for `azure.conditions`
+
+Required:
+
+- `claim` (List of String) The claim: its name, or a path into nested claims (up to 5 names).
+- `value` (String) The value to compare with. A list claim matches if any element does.
+
+Optional:
+
+- `op` (String) 'eq' (equal), 'pfx' (starts with) or 'sfx' (ends with).
+
+
+
+<a id="nestedblock--claude"></a>
+### Nested Schema for `claude`
+
+Required:
+
+- `organization_id` (String) The Claude organization ID (`org_...`), shown as Tenant ID in the Claude console's Connect an authorization server.
+
+Optional:
+
+- `agent_id` (String) One Claude agent (`cagt_...`). Leave it out for every agent of the organization.
+- `conditions` (Block List, Max: 10) Extra checks on the token's claims; all must hold. (see [below for nested schema](#nestedblock--claude--conditions))
+
+<a id="nestedblock--claude--conditions"></a>
+### Nested Schema for `claude.conditions`
 
 Required:
 
