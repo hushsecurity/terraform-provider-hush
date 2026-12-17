@@ -1068,3 +1068,48 @@ func TestAccServiceAgentWAG(t *testing.T) {
 		},
 	})
 }
+
+const serviceAgentClaude = `
+resource "hush_service_agent" "test" {
+  name = "acc-claude"
+
+  claude {
+    organization_id = "org_0123456789abcdef"
+
+    conditions {
+      claim = ["slack_channel_id"]
+      value = "C0123456789"
+    }
+  }
+
+  claude {
+    organization_id = "org_fedcba9876543210"
+    agent_id        = "cagt_01Mz4kVnXr8TqWb2pLsJ7hYe"
+  }
+}
+`
+
+func TestAccServiceAgentClaude(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		ProviderFactories: providerFactories,
+		CheckDestroy:      agentsDestroyed,
+		Steps: []resource.TestStep{
+			{
+				Config: serviceAgentClaude,
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("hush_service_agent.test", "claude.#", "2"),
+					resource.TestCheckTypeSetElemNestedAttrs("hush_service_agent.test", "claude.*",
+						map[string]string{"organization_id": "org_0123456789abcdef", "agent_id": "", "conditions.0.value": "C0123456789"}),
+					resource.TestCheckTypeSetElemNestedAttrs("hush_service_agent.test", "claude.*",
+						map[string]string{"organization_id": "org_fedcba9876543210", "agent_id": "cagt_01Mz4kVnXr8TqWb2pLsJ7hYe"}),
+					agentHolds("acc-claude", "claude", "claude"),
+				),
+			},
+			{
+				ResourceName:      "hush_service_agent.test",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}

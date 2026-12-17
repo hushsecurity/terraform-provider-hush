@@ -94,6 +94,20 @@ resource "hush_service_agent" "devin" {
   }
 }
 
+# Claude in Slack: every agent of one Claude organization, in one Slack channel.
+resource "hush_service_agent" "support_bot" {
+  name = "support-bot"
+
+  claude {
+    organization_id = "org_0123456789abcdef"
+
+    conditions {
+      claim = ["slack_channel_id"]
+      value = "C0123456789"
+    }
+  }
+}
+
 # Every Claude Managed Agent of one Claude organization: the issuer is the one
 # the wag credential in its Managed Agents vault returns.
 resource "hush_service_agent" "managed_agents" {

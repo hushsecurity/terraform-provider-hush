@@ -37,6 +37,7 @@ output "summarizer_id" {
 - `assignment` (List of Object) A rule naming users the agent may act for: any user matching one of the rules; a rule matches when all of its `condition` blocks do. Without any, the agent may act for every user of the gateway's identity provider. Takes effect with `acts_for_users`. (see [below for nested schema](#nestedatt--assignment))
 - `aws_iam_role` (Set of Object) An AWS IAM role, signing in with `sts:GetWebIdentityToken` tokens whose audience is the `issuer` of the `hush_agent_authorization_server` data source (`https://api.<realm>.hush-security.com/v1/deployments/<id>/agents`), not the deployment's `oidc_provider` audience. (see [below for nested schema](#nestedatt--aws_iam_role))
 - `azure` (Set of Object) An Azure / Entra service principal: a managed identity, an app registration or an Entra agent identity (e.g. a Foundry agent). It signs in with an app-only Entra token for `audience`, so it also sends `resource` (the gateway) when it signs in. The app registration must issue v2 tokens and be dedicated to Hush: anything that receives tokens for it could replay them. (see [below for nested schema](#nestedatt--azure))
+- `claude` (Set of Object) Claude agents of a Claude organization, such as Claude in Slack, signing in with Anthropic's agent identity token; Claude requests the Hush token itself. Without `agent_id`, every agent of the organization: narrow it with conditions such as `slack_channel_id`. (see [below for nested schema](#nestedatt--claude))
 - `description` (String) What the agent does.
 - `devin` (Set of Object) Devin sessions of a Devin organization, signing in with the session's OIDC token (`devin-oidc token --audience <issuer>`, from Cognition's `setup-devin-oidc` action, default subject keys) with the `issuer` of the `hush_agent_authorization_server` data source as its audience. Covers every session of the organization, for any user and trigger: narrow it with conditions such as `devin_trigger` or `service_user_id`. (see [below for nested schema](#nestedatt--devin))
 - `enabled` (Boolean) Whether the agent can sign in.
@@ -112,6 +113,26 @@ Read-Only:
 
 <a id="nestedobjatt--azure--conditions"></a>
 ### Nested Schema for `azure.conditions`
+
+Read-Only:
+
+- `claim` (List of String)
+- `op` (String)
+- `value` (String)
+
+
+
+<a id="nestedatt--claude"></a>
+### Nested Schema for `claude`
+
+Read-Only:
+
+- `agent_id` (String)
+- `conditions` (List of Object) (see [below for nested schema](#nestedobjatt--claude--conditions))
+- `organization_id` (String)
+
+<a id="nestedobjatt--claude--conditions"></a>
+### Nested Schema for `claude.conditions`
 
 Read-Only:
 
