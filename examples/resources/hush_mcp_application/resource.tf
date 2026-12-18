@@ -45,7 +45,7 @@ resource "hush_mcp_application" "github" {
   display_name   = "GitHub"
   description    = "Repositories of the platform team"
   deployment_ids = [hush_deployment.gateway.id]
-  allowed_agents = ["claude-code", "cursor"]
+  allowed_agents = ["claude", "cursor"]
   scopes         = ["repo", "read:org"]
 
   client_id                = "Iv1.0123456789abcdef"

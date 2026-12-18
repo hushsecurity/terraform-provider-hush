@@ -54,7 +54,7 @@ resource "hush_api_application" "billing" {
 
 ### Optional
 
-- `allowed_agents` (Set of String) Limit the application to these agent types: 'claude-code', 'claude', 'cursor', 'windsurf', 'vscode', 'openclaw' and 'devin'. Leave unset, or empty, to allow any agent.
+- `allowed_agents` (Set of String) Limit the application to these agent types: 'claude', 'cursor', 'windsurf', 'vscode', 'openclaw', 'kiro', 'amazon-quick', 'devin', 'codex', 'gemini' and 'copilot'. Leave unset, or empty, to allow any agent.
 - `assign_all` (Boolean) Grant the application to every user of the organization, whatever `assignment` says.
 - `assignment` (Block List) A rule granting the application to the users and agents it matches. An agent may use the application when any of the rules matches it; a rule matches when all of its `condition` blocks do. With neither this nor `assign_all`, the application is granted to no one, and users can only request access to it. (see [below for nested schema](#nestedblock--assignment))
 - `description` (String) A description of the application.
