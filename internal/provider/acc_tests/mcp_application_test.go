@@ -62,7 +62,7 @@ func TestAccResourceMCPApplication(t *testing.T) {
 				Config: datadogAppConfig(`
   description    = "first"
   deployment_ids = ["` + mockDeploymentID + `"]
-  allowed_agents = ["claude-code", "cursor"]
+  allowed_agents = ["claude", "cursor"]
   scopes         = ["read"]
   id_jag         = true
 `),
@@ -84,7 +84,7 @@ func TestAccResourceMCPApplication(t *testing.T) {
 				Config: datadogAppConfig(`
   description    = "first"
   deployment_ids = ["` + mockDeploymentID + `"]
-  allowed_agents = ["claude-code", "cursor"]
+  allowed_agents = ["claude", "cursor"]
   scopes         = ["read"]
   id_jag         = true
 `),

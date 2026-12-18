@@ -34,7 +34,7 @@ const (
 		"the same one, share a connection. Lowercase letters, digits and '-'. Fixed at creation."
 	enabledDesc       = "Whether the gateways serve the application. A disabled application keeps its configuration."
 	idJAGDesc         = "Connect users signed in to the gateway with Okta through Cross App Access (ID-JAG), with no sign-in to the app. Needs Cross App Access set up in Okta and in the app (see the catalog entry's `id_jag`); users it fails for connect as usual. Applications with the same `name` share it, so left unset it follows theirs; set it to false to turn it off."
-	allowedAgentsDesc = "Limit the application to these agent types: 'claude-code', 'claude', 'cursor', 'windsurf', 'vscode', 'openclaw' and 'devin'. Leave unset, or empty, to allow any agent."
+	allowedAgentsDesc = "Limit the application to these agent types: 'claude', 'cursor', 'windsurf', 'vscode', 'openclaw', 'kiro', 'amazon-quick', 'devin', 'codex', 'gemini' and 'copilot'. Leave unset, or empty, to allow any agent."
 	scopesDesc        = "The OAuth scopes to request from the server. Left unset, an application starts with the catalog entry's; removing the attribute later keeps the scopes the application has. An application of a custom app is rewritten whenever the custom app's scopes change, so set scopes on one of the two, not both."
 	clientIDDesc      = "The client id of an OAuth app registered with the server. Required for an " +
 		"entry with `manual_registration`. An application of a custom app left without one " +
