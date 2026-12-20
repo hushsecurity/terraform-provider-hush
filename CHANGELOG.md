@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+## [1.48.0] - 2026-12-20
+
 ### Added
 
 * **More agent types for `allowed_agents`**: `hush_mcp_application` and `hush_api_application` now accept `codex`, `gemini` and `copilot`, and the existing `kiro` and `amazon-quick`. Needs a Hush release with these agent types.
