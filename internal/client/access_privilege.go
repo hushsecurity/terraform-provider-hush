@@ -1235,6 +1235,101 @@ func UpdateUnitAccessPrivilege(ctx context.Context, c *Client, id string, input 
 	return &resp, nil
 }
 
+// Coralogix
+
+// CoralogixGrant is what a minted key holds: Coralogix presets, permissions or
+// both.
+type CoralogixGrant struct {
+	Presets     []string
+	Permissions []string
+}
+
+// fields sends an empty list as null, which clears it: a field left out keeps
+// what the Hush API stored. Both go together, so a switch between presets and
+// permissions lands in one request and never leaves the privilege empty.
+func (g CoralogixGrant) fields() map[string]any {
+	m := map[string]any{"presets": nil, "permissions": nil}
+	if len(g.Presets) > 0 {
+		m["presets"] = g.Presets
+	}
+	if len(g.Permissions) > 0 {
+		m["permissions"] = g.Permissions
+	}
+	return m
+}
+
+type CoralogixAccessPrivilege struct {
+	ID          string   `json:"id,omitempty"`
+	Name        string   `json:"name"`
+	Description string   `json:"description,omitempty"`
+	Type        string   `json:"type,omitempty"`
+	Presets     []string `json:"presets"`
+	Permissions []string `json:"permissions"`
+}
+
+type CreateCoralogixAccessPrivilegeInput struct {
+	Name        string
+	Description string
+	Grant       CoralogixGrant
+}
+
+func (in CreateCoralogixAccessPrivilegeInput) MarshalJSON() ([]byte, error) {
+	m := in.Grant.fields()
+	m["name"] = in.Name
+	if in.Description != "" {
+		m["description"] = in.Description
+	}
+	return json.Marshal(m)
+}
+
+// UpdateCoralogixAccessPrivilegeInput sends both lists when Grant is set.
+type UpdateCoralogixAccessPrivilegeInput struct {
+	Name        *string
+	Description *string
+	Grant       *CoralogixGrant
+}
+
+func (in UpdateCoralogixAccessPrivilegeInput) MarshalJSON() ([]byte, error) {
+	m := map[string]any{}
+	if in.Grant != nil {
+		m = in.Grant.fields()
+	}
+	if in.Name != nil {
+		m["name"] = *in.Name
+	}
+	if in.Description != nil {
+		m["description"] = *in.Description
+	}
+	return json.Marshal(m)
+}
+
+func CreateCoralogixAccessPrivilege(ctx context.Context, c *Client, input *CreateCoralogixAccessPrivilegeInput) (*CoralogixAccessPrivilege, error) {
+	path := accessPrivilegesEndpoint + "/coralogix"
+	var resp CoralogixAccessPrivilege
+	if err := c.doRequest(ctx, http.MethodPost, path, input, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+func GetCoralogixAccessPrivilege(ctx context.Context, c *Client, id string) (*CoralogixAccessPrivilege, error) {
+	path := fmt.Sprintf("%s/coralogix/%s", accessPrivilegesEndpoint, id)
+	var resp CoralogixAccessPrivilege
+	if err := c.doRequest(ctx, http.MethodGet, path, nil, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+func UpdateCoralogixAccessPrivilege(ctx context.Context, c *Client, id string, input *UpdateCoralogixAccessPrivilegeInput) (*CoralogixAccessPrivilege, error) {
+	path := fmt.Sprintf("%s/coralogix/%s", accessPrivilegesEndpoint, id)
+	var resp CoralogixAccessPrivilege
+	if err := c.doRequest(ctx, http.MethodPatch, path, input, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
 // Temporal Cloud
 
 type TemporalCloudGrant struct {
