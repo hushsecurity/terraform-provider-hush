@@ -28,6 +28,7 @@ import (
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/cloudflare_access_credential"
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/cloudflare_access_privilege"
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/confluence_integration"
+	"github.com/hushsecurity/terraform-provider-hush/internal/provider/coralogix_access_privilege"
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/custom_mcp_application"
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/datadog_access_credential"
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/datadog_access_privilege"
@@ -211,6 +212,7 @@ func New(version string) func() *schema.Provider {
 				"hush_pinot_access_privilege":           pinot_access_privilege.Resource(),
 				"hush_cloudflare_access_credential":     cloudflare_access_credential.Resource(),
 				"hush_cloudflare_access_privilege":      cloudflare_access_privilege.Resource(),
+				"hush_coralogix_access_privilege":       coralogix_access_privilege.Resource(),
 			},
 			DataSourcesMap: map[string]*schema.Resource{
 				"hush_deployment":                       deployment.DataSource(),
@@ -295,6 +297,7 @@ func New(version string) func() *schema.Provider {
 				"hush_pinot_access_privilege":           pinot_access_privilege.DataSource(),
 				"hush_cloudflare_access_credential":     cloudflare_access_credential.DataSource(),
 				"hush_cloudflare_access_privilege":      cloudflare_access_privilege.DataSource(),
+				"hush_coralogix_access_privilege":       coralogix_access_privilege.DataSource(),
 			},
 		}
 		p.ConfigureContextFunc = configure(version, p)
