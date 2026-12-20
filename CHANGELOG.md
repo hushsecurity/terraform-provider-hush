@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 ### Added
 
 * **More agent types for `allowed_agents`**: `hush_mcp_application` and `hush_api_application` now accept `codex`, `gemini` and `copilot`, and the existing `kiro` and `amazon-quick`. Needs a Hush release with these agent types.
+* **Coralogix credentials**: `hush_coralogix_access_credential` holds a Coralogix team API key with the `APIKeys` preset (`api_key` / `api_key_wo`), the team's `region` and its Company ID as `team_id`. The access manager creates a team API key per policy version and delivers its `api_key`, `domain` and `region`. `hush_coralogix_access_privilege` sets the key's `presets` and `permissions`; the `SendData` preset alone makes a Send-Your-Data key, for OpenTelemetry collectors. Removing either list from the configuration clears it in Hush. `region` and `team_id` change only together with a new key, and are refused while anything uses the credential or a key issued from it awaits revocation. Coralogix keeps a deleted key working for about 7 to 8 minutes. Needs hush-am 0.38.1 or later.
 
 ### Changed
 
