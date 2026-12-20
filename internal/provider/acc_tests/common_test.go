@@ -250,6 +250,8 @@ func validateResourceDestroyed(resource, resourcePath string) func(s *terraform.
 				_, err = client.GetUnitAccessCredential(context.Background(), c, resourceId)
 			case "unit_access_privilege":
 				_, err = client.GetUnitAccessPrivilege(context.Background(), c, resourceId)
+			case "coralogix_access_credential":
+				_, err = client.GetCoralogixAccessCredential(context.Background(), c, resourceId)
 			case "coralogix_access_privilege":
 				_, err = client.GetCoralogixAccessPrivilege(context.Background(), c, resourceId)
 			case "gitlab_integration":
