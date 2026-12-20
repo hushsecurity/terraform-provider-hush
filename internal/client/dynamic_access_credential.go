@@ -37,6 +37,7 @@ const (
 	AccessCredentialTypeGithubApp     AccessCredentialType = "github_app"
 	AccessCredentialTypeCloudflare    AccessCredentialType = "cloudflare"
 	AccessCredentialTypeUnit          AccessCredentialType = "unit"
+	AccessCredentialTypeCoralogix     AccessCredentialType = "coralogix"
 )
 
 // Postgres
@@ -2625,4 +2626,81 @@ func UpdateUnitAccessCredential(ctx context.Context, c *Client, id string, input
 
 func (u UnitAccessCredential) statusFields() (string, string) {
 	return u.Status, u.StatusDetail
+}
+
+// Coralogix
+
+type CoralogixAccessCredential struct {
+	ID            string               `json:"id,omitempty"`
+	Name          string               `json:"name"`
+	Description   string               `json:"description,omitempty"`
+	Tags          []Tag                `json:"tags,omitempty"`
+	Type          AccessCredentialType `json:"type"`
+	Kind          string               `json:"kind,omitempty"`
+	DeploymentIDs []string             `json:"deployment_ids"`
+	SecretStoreID string               `json:"secret_store_id,omitempty"`
+	Region        string               `json:"region"`
+	TeamID        string               `json:"team_id"`
+	Status        string               `json:"status,omitempty"`
+	StatusDetail  string               `json:"status_detail,omitempty"`
+}
+
+type CreateCoralogixAccessCredentialInput struct {
+	Name          string   `json:"name"`
+	Description   string   `json:"description,omitempty"`
+	Tags          []Tag    `json:"tags,omitempty"`
+	DeploymentIDs []string `json:"deployment_ids"`
+	SecretStoreID string   `json:"secret_store_id,omitempty"`
+	Region        string   `json:"region"`
+	TeamID        string   `json:"team_id"`
+	APIKey        string   `json:"api_key"`
+}
+
+// UpdateCoralogixAccessCredentialInput never sends null for region, team_id or
+// api_key: the Hush API rejects it.
+type UpdateCoralogixAccessCredentialInput struct {
+	Name          *string              `json:"name,omitempty"`
+	Description   *string              `json:"description,omitempty"`
+	Tags          *[]Tag               `json:"tags,omitempty"`
+	SecretStoreID *secretStoreIDUpdate `json:"secret_store_id,omitempty"`
+	Region        *string              `json:"region,omitempty"`
+	TeamID        *string              `json:"team_id,omitempty"`
+	APIKey        *string              `json:"api_key,omitempty"`
+}
+
+func CreateCoralogixAccessCredential(ctx context.Context, c *Client, input *CreateCoralogixAccessCredentialInput) (*CoralogixAccessCredential, error) {
+	path := accessCredentialsEndpoint + "/coralogix"
+	var resp CoralogixAccessCredential
+	if err := c.doRequest(ctx, http.MethodPost, path, input, &resp); err != nil {
+		return nil, err
+	}
+	if err := waitForResourceStatus(ctx, c, resp.ID, GetCoralogixAccessCredential); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+func GetCoralogixAccessCredential(ctx context.Context, c *Client, id string) (*CoralogixAccessCredential, error) {
+	path := fmt.Sprintf("%s/coralogix/%s", accessCredentialsEndpoint, id)
+	var resp CoralogixAccessCredential
+	if err := c.doRequest(ctx, http.MethodGet, path, nil, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+func UpdateCoralogixAccessCredential(ctx context.Context, c *Client, id string, input *UpdateCoralogixAccessCredentialInput) (*CoralogixAccessCredential, error) {
+	path := fmt.Sprintf("%s/coralogix/%s", accessCredentialsEndpoint, id)
+	var resp CoralogixAccessCredential
+	if err := c.doRequest(ctx, http.MethodPatch, path, input, &resp); err != nil {
+		return nil, err
+	}
+	if err := waitForResourceStatus(ctx, c, id, GetCoralogixAccessCredential); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
+func (r CoralogixAccessCredential) statusFields() (string, string) {
+	return r.Status, r.StatusDetail
 }

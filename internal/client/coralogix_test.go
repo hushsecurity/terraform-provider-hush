@@ -29,3 +29,13 @@ func TestCoralogixPrivilegeUpdate(t *testing.T) {
 		t.Fatalf("got %s, want %s", got, want)
 	}
 }
+
+// The API refuses a null region, team_id or api_key, so an update leaves out
+// what did not change.
+func TestCoralogixCredentialUpdateSendsOnlyChanges(t *testing.T) {
+	region := "eu2"
+	got := marshalJSON(t, &UpdateCoralogixAccessCredentialInput{Region: &region})
+	if got != `{"region":"eu2"}` {
+		t.Fatalf("got %s", got)
+	}
+}
