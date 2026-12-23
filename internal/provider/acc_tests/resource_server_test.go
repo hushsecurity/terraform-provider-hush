@@ -179,3 +179,24 @@ resource "hush_resource_server" "test" {
 		}},
 	})
 }
+
+func TestAccResourceServerPlainNameAudience(t *testing.T) {
+	const server = "hush_resource_server.test"
+	resource.ParallelTest(t, resource.TestCase{
+		ProviderFactories: providerFactories,
+		CheckDestroy:      serversDestroyed("acc-orders"),
+		Steps: []resource.TestStep{
+			{
+				Config: `
+resource "hush_resource_server" "test" {
+  name         = "acc-orders"
+  display_name = "Orders"
+  audience     = "orders-api"
+}
+`,
+				Check: resource.TestCheckResourceAttr(server, "audience", "orders-api"),
+			},
+			{ResourceName: server, ImportState: true, ImportStateVerify: true},
+		},
+	})
+}

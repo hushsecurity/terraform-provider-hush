@@ -52,7 +52,7 @@ resource "hush_resource_server" "orders_api" {
 
 ### Required
 
-- `audience` (String) The API's URI, the `aud` of its tokens, as your gateway checks it. Unique in the organization.
+- `audience` (String) The API's identifier: an absolute URI or a plain name, the `aud` of its tokens. Unique in the organization.
 - `display_name` (String) Display name.
 - `name` (String) Unique name, used by `hush_resource_application.resource`. Fixed at creation.
 

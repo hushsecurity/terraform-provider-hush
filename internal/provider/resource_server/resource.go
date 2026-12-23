@@ -44,7 +44,11 @@ func Resource() *schema.Resource {
 			"audience": {
 				Type:     schema.TypeString,
 				Required: true,
-				Description: "The API's URI, the `aud` of its tokens, as your gateway checks it. " +
+				ValidateFunc: validation.All(
+					validation.StringLenBetween(1, 2048),
+					validation.StringDoesNotContainAny(" "),
+				),
+				Description: "The API's identifier: an absolute URI or a plain name, the `aud` of its tokens. " +
 					"Unique in the organization.",
 			},
 			"scope": {
