@@ -1,6 +1,6 @@
 resource "hush_resource_application" "advisors" {
-  resource       = hush_resource_server.clientworks.name
-  display_name   = "Clientworks - Advisors"
+  resource       = hush_resource_server.orders_api.name
+  display_name   = "Orders API - Advisors"
   deployment_ids = [hush_deployment.gateway.id]
   scopes         = ["accounts:read"]
 
