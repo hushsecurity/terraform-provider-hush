@@ -96,7 +96,7 @@ resource "hush_service_agent" "test" {
   user_session_lifetime = 3600
 
   user_tokens {
-    audiences = ["appwayweb", "clientworksweb"]
+    audiences = ["billingweb", "ordersweb"]
   }
 
   assignment {
@@ -211,7 +211,7 @@ func TestAccServiceAgent(t *testing.T) {
 			{
 				// Dropping the blocks clears them on the server.
 				Config: strings.Replace(strings.Replace(serviceAgentStep2, "  user_session_lifetime = 3600\n", "", 1), `  user_tokens {
-    audiences = ["appwayweb", "clientworksweb"]
+    audiences = ["billingweb", "ordersweb"]
   }
 
   assignment {

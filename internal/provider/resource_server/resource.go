@@ -74,18 +74,28 @@ func Resource() *schema.Resource {
 				Type:        schema.TypeList,
 				Optional:    true,
 				MaxItems:    20,
-				Description: "A claim added to the API's tokens from the user's profile.",
+				Description: "A claim added to the API's tokens.",
 				Elem: &schema.Resource{Schema: map[string]*schema.Schema{
 					"name": {
 						Type:        schema.TypeString,
 						Required:    true,
 						Description: "Claim name in the token.",
 					},
-					"attribute": {
-						Type:     schema.TypeString,
-						Required: true,
-						Description: "The user's attribute: a profile field (e.g. `email`), `groups`, " +
-							"or a claim from the IdP.",
+					"type": {
+						Type:         schema.TypeString,
+						Required:     true,
+						ValidateFunc: validation.StringInSlice([]string{"attribute", "cel"}, false),
+						Description:  "How `value` gives the claim: `attribute` or `cel`.",
+					},
+					"value": {
+						Type:         schema.TypeString,
+						Required:     true,
+						ValidateFunc: validation.StringIsNotEmpty,
+						Description: "For `attribute`, the name of a user attribute (`groups` gives the user's " +
+							"group names). For `cel`, a CEL expression of up to 1024 characters over `user` " +
+							"(the user's attributes) and `agent` (`id`, `name`), e.g. " +
+							"`user.email.lowerAscii()` or `{\"client_id\": \"orders-api\"}`. Hush checks the " +
+							"expression and the claim name at apply.",
 					},
 				}},
 			},
@@ -120,7 +130,7 @@ func expand(d *schema.ResourceData) *client.ResourceServer {
 	for _, item := range d.Get("token_claim").([]any) {
 		claim := item.(map[string]any)
 		rs.TokenClaims = append(rs.TokenClaims, client.TokenClaim{
-			Name: claim["name"].(string), Attribute: claim["attribute"].(string),
+			Name: claim["name"].(string), Type: claim["type"].(string), Value: claim["value"].(string),
 		})
 	}
 	return rs
@@ -133,7 +143,7 @@ func flatten(d *schema.ResourceData, rs *client.ResourceServer) error {
 	}
 	claims := []any{}
 	for _, c := range rs.TokenClaims {
-		claims = append(claims, map[string]any{"name": c.Name, "attribute": c.Attribute})
+		claims = append(claims, map[string]any{"name": c.Name, "type": c.Type, "value": c.Value})
 	}
 	lifetime := 0
 	if rs.TokenLifetime != nil {

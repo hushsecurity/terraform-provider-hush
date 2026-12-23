@@ -13,10 +13,10 @@ A resource server: an API behind your own gateway that agents get Hush tokens fo
 ## Example Usage
 
 ```terraform
-resource "hush_resource_server" "clientworks" {
-  name         = "clientworks"
-  display_name = "Clientworks API"
-  audience     = "https://api.example.com/clientworks"
+resource "hush_resource_server" "orders_api" {
+  name         = "orders-api"
+  display_name = "Orders API"
+  audience     = "https://api.example.com/orders"
 
   scope {
     name        = "accounts:read"
@@ -30,8 +30,19 @@ resource "hush_resource_server" "clientworks" {
   token_lifetime = 900
 
   token_claim {
-    name      = "teams"
-    attribute = "groups"
+    name  = "teams"
+    type  = "attribute"
+    value = "groups"
+  }
+  token_claim {
+    name  = "full_name"
+    type  = "cel"
+    value = "user.given_name + \" \" + user.family_name"
+  }
+  token_claim {
+    name  = "app"
+    type  = "cel"
+    value = "{\"client_id\": \"orders-api\"}"
   }
 }
 ```
@@ -49,7 +60,7 @@ resource "hush_resource_server" "clientworks" {
 
 - `description` (String) Description.
 - `scope` (Block List) A scope the API supports. To drop one an application grants, remove it from the application first. (see [below for nested schema](#nestedblock--scope))
-- `token_claim` (Block List, Max: 20) A claim added to the API's tokens from the user's profile. (see [below for nested schema](#nestedblock--token_claim))
+- `token_claim` (Block List, Max: 20) A claim added to the API's tokens. (see [below for nested schema](#nestedblock--token_claim))
 - `token_lifetime` (Number) Token lifetime in seconds, 60 to 86400. Default 3600.
 
 ### Read-Only
@@ -73,8 +84,9 @@ Optional:
 
 Required:
 
-- `attribute` (String) The user's attribute: a profile field (e.g. `email`), `groups`, or a claim from the IdP.
 - `name` (String) Claim name in the token.
+- `type` (String) How `value` gives the claim: `attribute` or `cel`.
+- `value` (String) For `attribute`, the name of a user attribute (`groups` gives the user's group names). For `cel`, a CEL expression of up to 1024 characters over `user` (the user's attributes) and `agent` (`id`, `name`), e.g. `user.email.lowerAscii()` or `{"client_id": "orders-api"}`. Hush checks the expression and the claim name at apply.
 
 ## Import
 
@@ -84,5 +96,5 @@ The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/c
 
 ```shell
 # Import by the resource server's name.
-terraform import hush_resource_server.clientworks clientworks
+terraform import hush_resource_server.orders_api orders-api
 ```

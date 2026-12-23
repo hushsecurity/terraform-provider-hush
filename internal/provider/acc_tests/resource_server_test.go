@@ -12,8 +12,8 @@ import (
 func resourceConfig(server, app string) string {
 	return `
 resource "hush_resource_server" "test" {
-  name         = "acc-clientworks"
-  audience     = "https://kong.example.com/clientworks"
+  name         = "acc-orders-api"
+  audience     = "https://kong.example.com/orders"
 ` + server + `}
 
 resource "hush_resource_application" "test" {
@@ -39,7 +39,7 @@ func serversDestroyed(names ...string) resource.TestCheckFunc {
 func TestAccResourceServerAndApplication(t *testing.T) {
 	const server, app = "hush_resource_server.test", "hush_resource_application.test"
 	step1 := resourceConfig(`
-  display_name = "Clientworks"
+  display_name = "Orders API"
   scope {
     name        = "accounts:read"
     description = "Read accounts"
@@ -48,11 +48,22 @@ func TestAccResourceServerAndApplication(t *testing.T) {
     name = "trades:write"
   }
   token_claim {
-    name      = "teams"
-    attribute = "groups"
+    name  = "teams"
+    type  = "attribute"
+    value = "groups"
+  }
+  token_claim {
+    name  = "email"
+    type  = "cel"
+    value = "user.email.lowerAscii()"
+  }
+  token_claim {
+    name  = "app"
+    type  = "cel"
+    value = "{\"client_id\": \"orders-api\"}"
   }
 `, `
-  display_name = "Clientworks - Advisors"
+  display_name = "Orders API - Advisors"
   scopes       = ["accounts:read"]
   assignment {
     condition {
@@ -66,22 +77,22 @@ func TestAccResourceServerAndApplication(t *testing.T) {
   }
 `)
 	step2 := resourceConfig(`
-  display_name   = "Clientworks API"
+  display_name   = "Orders API v2"
   description    = "second"
   token_lifetime = 900
   scope {
     name = "accounts:read"
   }
 `, `
-  display_name = "Clientworks - everyone"
+  display_name = "Orders API - everyone"
   enabled      = false
   assign_all   = true
 `)
 	resource.ParallelTest(t, resource.TestCase{
 		ProviderFactories: providerFactories,
 		CheckDestroy: resource.ComposeTestCheckFunc(
-			mcpAppsDestroyed("Clientworks - Advisors", "Clientworks - everyone"),
-			serversDestroyed("acc-clientworks"),
+			mcpAppsDestroyed("Orders API - Advisors", "Orders API - everyone"),
+			serversDestroyed("acc-orders-api"),
 		),
 		Steps: []resource.TestStep{
 			{
@@ -89,9 +100,14 @@ func TestAccResourceServerAndApplication(t *testing.T) {
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(server, "scope.#", "2"),
 					resource.TestCheckResourceAttr(server, "scope.0.description", "Read accounts"),
-					resource.TestCheckResourceAttr(server, "token_claim.0.attribute", "groups"),
+					resource.TestCheckResourceAttr(server, "token_claim.#", "3"),
+					resource.TestCheckResourceAttr(server, "token_claim.0.type", "attribute"),
+					resource.TestCheckResourceAttr(server, "token_claim.0.value", "groups"),
+					resource.TestCheckResourceAttr(server, "token_claim.1.type", "cel"),
+					resource.TestCheckResourceAttr(server, "token_claim.1.value", "user.email.lowerAscii()"),
+					resource.TestCheckResourceAttr(server, "token_claim.2.value", `{"client_id": "orders-api"}`),
 					resource.TestCheckResourceAttr(server, "token_lifetime", "0"),
-					resource.TestCheckResourceAttr(app, "resource", "acc-clientworks"),
+					resource.TestCheckResourceAttr(app, "resource", "acc-orders-api"),
 					resource.TestCheckResourceAttr(app, "scopes.#", "1"),
 					resource.TestCheckResourceAttr(app, "enabled", "true"),
 					resource.TestCheckResourceAttr(app, "assignment.#", "1"),
@@ -100,7 +116,7 @@ func TestAccResourceServerAndApplication(t *testing.T) {
 			{
 				Config: step2,
 				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr(server, "display_name", "Clientworks API"),
+					resource.TestCheckResourceAttr(server, "display_name", "Orders API v2"),
 					resource.TestCheckResourceAttr(server, "token_lifetime", "900"),
 					resource.TestCheckResourceAttr(server, "scope.#", "1"),
 					resource.TestCheckResourceAttr(server, "token_claim.#", "0"),
@@ -119,13 +135,13 @@ func TestAccResourceServerAndApplication(t *testing.T) {
 func TestAccResourceApplicationUnknownScope(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		ProviderFactories: providerFactories,
-		CheckDestroy:      serversDestroyed("acc-clientworks-2"),
+		CheckDestroy:      serversDestroyed("acc-orders-api-2"),
 		Steps: []resource.TestStep{{
 			Config: `
 resource "hush_resource_server" "test" {
-  name         = "acc-clientworks-2"
-  display_name = "Clientworks 2"
-  audience     = "https://kong.example.com/clientworks-2"
+  name         = "acc-orders-api-2"
+  display_name = "Orders API 2"
+  audience     = "https://kong.example.com/orders-2"
   scope {
     name = "accounts:read"
   }
@@ -133,12 +149,33 @@ resource "hush_resource_server" "test" {
 
 resource "hush_resource_application" "test" {
   resource       = hush_resource_server.test.name
-  display_name   = "Clientworks 2 app"
+  display_name   = "Orders API 2 app"
   deployment_ids = ["` + mockDeploymentID + `"]
   scopes         = ["trades:write"]
 }
 `,
 			ExpectError: regexp.MustCompile("no scope trades:write"),
+		}},
+	})
+}
+
+func TestAccResourceServerClaimTypeInvalid(t *testing.T) {
+	resource.ParallelTest(t, resource.TestCase{
+		ProviderFactories: providerFactories,
+		Steps: []resource.TestStep{{
+			Config: `
+resource "hush_resource_server" "test" {
+  name         = "acc-orders-2"
+  display_name = "Orders 2"
+  audience     = "orders-api-2"
+  token_claim {
+    name  = "email"
+    type  = "expression"
+    value = "user.email"
+  }
+}
+`,
+			ExpectError: regexp.MustCompile(`expected token_claim.0.type to be one of`),
 		}},
 	})
 }

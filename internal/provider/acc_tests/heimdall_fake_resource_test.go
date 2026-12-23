@@ -51,6 +51,16 @@ func (h *fakeHeimdall) resourceRoutes(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// echoAttributes adds attribute to attribute-type claims, as the API returns it.
+func echoAttributes(body map[string]any) {
+	claims, _ := body["token_claims"].([]any)
+	for _, c := range claims {
+		if claim := c.(map[string]any); claim["type"] == "attribute" {
+			claim["attribute"] = claim["value"]
+		}
+	}
+}
+
 func (h *fakeHeimdall) audienceTaken(audience any, except string) bool {
 	for name, s := range h.servers {
 		if name != except && s["audience"] == audience {
@@ -79,6 +89,7 @@ func (h *fakeHeimdall) createServer(w http.ResponseWriter, r *http.Request) {
 	server := map[string]any{
 		"description": nil, "scopes_supported": []any{}, "token_lifetime": nil, "token_claims": []any{},
 	}
+	echoAttributes(body)
 	maps.Copy(server, body)
 	h.servers[name] = server
 	testutil.WriteJSON(w, http.StatusCreated, server)
@@ -115,6 +126,7 @@ func (h *fakeHeimdall) serverRoute(w http.ResponseWriter, r *http.Request, name 
 			testutil.WriteError(w, http.StatusConflict, "the audience is taken")
 			return
 		}
+		echoAttributes(body)
 		maps.Copy(server, body)
 		testutil.WriteJSON(w, http.StatusOK, server)
 	}
