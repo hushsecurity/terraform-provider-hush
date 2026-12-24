@@ -25,6 +25,7 @@ import (
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/azure_wif_access_credential"
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/bedrock_access_credential"
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/bitbucket_integration"
+	"github.com/hushsecurity/terraform-provider-hush/internal/provider/cedar_policy"
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/cloudflare_access_credential"
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/cloudflare_access_privilege"
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/confluence_integration"
@@ -138,6 +139,7 @@ func New(version string) func() *schema.Provider {
 				"hush_mcp_application":                  mcp_application.Resource(),
 				"hush_resource_application":             mcp_application.ResourceApp(),
 				"hush_resource_server":                  resource_server.Resource(),
+				"hush_cedar_policy":                     cedar_policy.Resource(),
 				"hush_service_agent":                    service_agent.Resource(),
 				"hush_service_agent_client_secret":      service_agent_client_secret.Resource(),
 				"hush_skill":                            skill.Resource(),
@@ -227,6 +229,7 @@ func New(version string) func() *schema.Provider {
 				"hush_custom_api_application":           custom_mcp_application.APIDataSource(),
 				"hush_mcp_application":                  mcp_application.DataSource(),
 				"hush_service_agent":                    service_agent.DataSource(),
+				"hush_cedar_policy":                     cedar_policy.DataSource(),
 				"hush_image_pull_credentials":           image_pull_credentials.DataSource(),
 				"hush_notification_channel":             notification_channel.DataSource(),
 				"hush_notification_configuration":       notification_configuration.DataSource(),
