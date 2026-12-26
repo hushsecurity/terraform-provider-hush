@@ -14,6 +14,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 * **`hush_cedar_policy`** resource and data source: a Cedar policy on an MCP or API application's tool calls, by argument, group, user attribute, agent or time. Its text can come from a file with `file()`. `mode = "monitor"` only logs what it would block, and `on_error` says what happens to a call the policy fails on. Enforcing policies needs a gateway that supports it.
 
+* **Coralogix credentials**: `hush_coralogix_access_credential` holds a Coralogix team API key with the `APIKeys` preset (`api_key` / `api_key_wo`), the team's `region` and its Company ID as `team_id`. The access manager creates a team API key per policy version and delivers its `api_key`, `domain` and `region`. `hush_coralogix_access_privilege` sets the key's `presets` and `permissions`; the `SendData` preset alone makes a Send-Your-Data key, for OpenTelemetry collectors. Removing either list from the configuration clears it in Hush. `region` and `team_id` change only together with a new key, and are refused while anything uses the credential or a key issued from it awaits revocation. Coralogix keeps a deleted key working for about 7 to 8 minutes. Needs hush-am 0.38.1 or later.
+
 ### Changed
 
 * **Breaking: `hush_resource_server` token claims take a `type` and a `value`**, replacing `attribute`. `type = "attribute"` takes a user attribute name in `value`, as `attribute` did (`groups` gives the user's group names). `type = "cel"` takes a CEL expression of up to 1024 characters over `user` (the user's attributes) and `agent` (`id`, `name`), such as `user.given_name + " " + user.family_name`, `user.email.lowerAscii()` or `{"client_id": "orders-api"}`. An invalid expression or claim name fails the apply with the reason. Rewrite each `token_claim` block:
@@ -42,7 +44,6 @@ Both need a Hush release with claim types and plain-name audiences.
 ### Added
 
 * **More agent types for `allowed_agents`**: `hush_mcp_application` and `hush_api_application` now accept `codex`, `gemini` and `copilot`, and the existing `kiro` and `amazon-quick`. Needs a Hush release with these agent types.
-* **Coralogix credentials**: `hush_coralogix_access_credential` holds a Coralogix team API key with the `APIKeys` preset (`api_key` / `api_key_wo`), the team's `region` and its Company ID as `team_id`. The access manager creates a team API key per policy version and delivers its `api_key`, `domain` and `region`. `hush_coralogix_access_privilege` sets the key's `presets` and `permissions`; the `SendData` preset alone makes a Send-Your-Data key, for OpenTelemetry collectors. Removing either list from the configuration clears it in Hush. `region` and `team_id` change only together with a new key, and are refused while anything uses the credential or a key issued from it awaits revocation. Coralogix keeps a deleted key working for about 7 to 8 minutes. Needs hush-am 0.38.1 or later.
 
 ### Changed
 
