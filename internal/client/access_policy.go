@@ -17,10 +17,12 @@ const (
 	AttestationCriterionTypeK8sPodName        AttestationCriterionType = "k8s:pod-name"
 	AttestationCriterionTypeK8sContainerName  AttestationCriterionType = "k8s:container-name"
 
-	// A claim of the workload's JWT, verified by the policy's OIDC provider.
-	AttestationCriterionTypeJwtEquals AttestationCriterionType = "jwt:eq"
-	AttestationCriterionTypeJwtPrefix AttestationCriterionType = "jwt:pfx"
-	AttestationCriterionTypeJwtSuffix AttestationCriterionType = "jwt:sfx"
+	// A fixed claim of the AWS token of a workload on an EC2 instance, verified
+	// by the policy's OIDC provider of type aws.
+	AttestationCriterionTypeAwsEc2Role    AttestationCriterionType = "aws-ec2:role"
+	AttestationCriterionTypeAwsEc2Region  AttestationCriterionType = "aws-ec2:region"
+	AttestationCriterionTypeAwsEc2Vpc     AttestationCriterionType = "aws-ec2:vpc"
+	AttestationCriterionTypeAwsEc2RoleTag AttestationCriterionType = "aws-ec2:role-tag"
 )
 
 var K8sAttestationCriterionTypes = []AttestationCriterionType{
@@ -31,10 +33,11 @@ var K8sAttestationCriterionTypes = []AttestationCriterionType{
 	AttestationCriterionTypeK8sContainerName,
 }
 
-var JwtAttestationCriterionTypes = []AttestationCriterionType{
-	AttestationCriterionTypeJwtEquals,
-	AttestationCriterionTypeJwtPrefix,
-	AttestationCriterionTypeJwtSuffix,
+var AwsEc2AttestationCriterionTypes = []AttestationCriterionType{
+	AttestationCriterionTypeAwsEc2Role,
+	AttestationCriterionTypeAwsEc2Region,
+	AttestationCriterionTypeAwsEc2Vpc,
+	AttestationCriterionTypeAwsEc2RoleTag,
 }
 
 type AttestationCriterion struct {

@@ -402,12 +402,13 @@ resource "hush_access_policy" "github_app_example" {
   }
 }
 
-# Create an access policy for an access manager running on EC2 without SPIRE.
-# Its workloads identify themselves with their IAM role's web identity token,
-# exchanged with the access manager for a session token, rather than a SPIRE
-# identity. An aws OIDC provider needs the role named in sub: by ARN with
-# jwt:eq, or by a path ending in / below the root with jwt:pfx.
-resource "hush_access_policy" "jwt_example" {
+# Create an access policy for an access manager running on EC2 without SPIRE,
+# on a deployment of kind systemd. Its workloads identify themselves with the
+# AWS web identity token of the instance's role, exchanged with the access
+# manager for a session token, rather than a SPIRE identity. The token must come
+# from an EC2 instance; aws-ec2:role names the instance profile's role, and the
+# other aws-ec2: criteria narrow it down.
+resource "hush_access_policy" "ec2_example" {
   name                 = "prod-ec2-payments-policy"
   description          = "Payments service on EC2"
   access_credential_id = hush_plaintext_access_credential.example.id
@@ -415,9 +416,19 @@ resource "hush_access_policy" "jwt_example" {
   oidc_provider_id     = hush_oidc_provider.aws.id
 
   attestation_criteria {
-    type  = "jwt:eq"
-    key   = "sub"
+    type  = "aws-ec2:role"
     value = "arn:aws:iam::123456789012:role/payments"
+  }
+
+  attestation_criteria {
+    type  = "aws-ec2:region"
+    value = "eu-west-1"
+  }
+
+  attestation_criteria {
+    type  = "aws-ec2:role-tag"
+    key   = "team"
+    value = "payments"
   }
 
   sdk_delivery_config {

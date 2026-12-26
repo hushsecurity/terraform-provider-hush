@@ -23,22 +23,29 @@ const (
 	accessPrivilegeIDsDesc  = "The list of access privilege IDs"
 	deploymentIDsDesc       = "The list of deployment IDs. Currently limited to a single deployment"
 	attestationCriteriaDesc = "The attestation criteria for the access policy: all must match. " +
-		"Either `k8s:` criteria, which match a Kubernetes pod by its SPIRE identity, or `jwt:` " +
-		"criteria, which match the claims of the JWT a workload presents instead, for an " +
-		"access manager running without SPIRE, such as on EC2, and need `oidc_provider_id`; " +
-		"the two kinds cannot be mixed"
+		"Either `k8s:` criteria, which match a Kubernetes pod by its SPIRE identity, or `aws-ec2:` " +
+		"criteria, which match the AWS token a workload on an EC2 instance presents instead, " +
+		"for an access manager running on the instance without SPIRE, and need " +
+		"`oidc_provider_id`; the two kinds cannot be mixed. A policy with `aws-ec2:` criteria " +
+		"takes exactly one `aws-ec2:role`, at most one each of `aws-ec2:region` and " +
+		"`aws-ec2:vpc`, and at most one `aws-ec2:role-tag` per tag key. " +
+		"The API refuses it at apply for a deployment that is not of kind `systemd`, and " +
+		"refuses every policy for a deployment of kind `serverless`"
 	criterionTypeDesc = "The type of attestation criterion: `k8s:ns`, `k8s:sa`, `k8s:pod-label`, " +
-		"`k8s:pod-name` or `k8s:container-name`, or a claim of the workload's JWT: `jwt:eq` " +
-		"(equals), `jwt:pfx` (starts with) or `jwt:sfx` (ends with)"
-	criterionValueDesc = "The value of the attestation criterion. Not empty for a `jwt:` type"
-	criterionKeyDesc   = "The label name for `k8s:pod-label`, or the claim name, without `:`, " +
-		"for a `jwt:` type. The claim must be a top-level string or list of strings"
-	oidcProviderIDDesc = "The ID of the `hush_oidc_provider` that verifies the JWT a " +
-		"workload exchanges with the access manager for a session token, in place of a SPIRE " +
-		"identity. Required with `jwt:` attestation criteria and " +
-		"only valid with them, and with `env_delivery_config` or `sdk_delivery_config`. The " +
-		"API refuses at apply a policy whose criteria do not name the workload for the " +
-		"provider's type: see `type` of `hush_oidc_provider`"
+		"`k8s:pod-name` or `k8s:container-name`, or a claim of the instance's AWS token: " +
+		"`aws-ec2:role` (the instance profile's role ARN, `arn:<partition>:iam::<account>:role/<path><name>`, " +
+		"in the `aws`, `aws-us-gov` or `aws-cn` partition), `aws-ec2:region` (such as `eu-west-1`), " +
+		"`aws-ec2:vpc` (such as `vpc-0a1b2c3d`) or `aws-ec2:role-tag` (a tag of the role). " +
+		"`jwt:` criteria are no longer accepted"
+	criterionValueDesc = "The value of the attestation criterion. For `aws-ec2:role-tag`, the tag's " +
+		"value, at most 256 characters"
+	criterionKeyDesc = "The label name for `k8s:pod-label`, or the tag key for `aws-ec2:role-tag`, " +
+		"1 to 128 characters, not starting with `aws:`. Not set for other types"
+	oidcProviderIDDesc = "The ID of the `hush_oidc_provider` of type `aws` that verifies the AWS " +
+		"token a workload exchanges with the access manager for a session token, in place of a " +
+		"SPIRE identity. Required with `aws-ec2:` attestation criteria and only valid with them, " +
+		"and with `env_delivery_config` or `sdk_delivery_config`. The API refuses at apply a " +
+		"provider of another type"
 	envDeliveryConfigDesc       = "Environment variable delivery configuration for the access policy"
 	volumeDeliveryConfigDesc    = "Volume mount delivery configuration for the access policy"
 	awsWifDeliveryConfigDesc    = "AWS WIF delivery configuration for the access policy"
@@ -1096,7 +1103,7 @@ func isNotFoundError(err error) bool {
 
 func criterionTypeNames() []string {
 	var names []string
-	for _, t := range append(client.K8sAttestationCriterionTypes, client.JwtAttestationCriterionTypes...) {
+	for _, t := range append(client.K8sAttestationCriterionTypes, client.AwsEc2AttestationCriterionTypes...) {
 		names = append(names, string(t))
 	}
 	return names

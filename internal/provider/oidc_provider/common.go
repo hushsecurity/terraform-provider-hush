@@ -23,11 +23,8 @@ const (
 		"outbound identity federation issuer, whose `jwks_uri` Hush derives. Changing it " +
 		"replaces the provider, and Hush refuses to delete a provider an access policy " +
 		"uses: give such a provider `lifecycle { create_before_destroy = true }`, so the " +
-		"policy moves to the new one before the old one is deleted. A JWT access policy of an `aws` provider needs a `jwt:eq` " +
-		"criterion on `sub` with a role ARN, or a `jwt:pfx` one on a role path ending in `/` " +
-		"below the root; one of a `custom` provider needs a `jwt:eq` or `jwt:pfx` criterion on " +
-		"`sub`, and a `custom` provider cannot take an AWS, GitHub Actions or Microsoft Entra " +
-		"issuer for JWT policies. The API checks these when the policy is applied"
+		"policy moves to the new one before the old one is deleted. Only an `aws` provider " +
+		"can serve an access policy, one with `aws-ec2:` attestation criteria"
 	issuerDesc = "The issuer workload tokens must carry in `iss`, compared exactly. For `aws`, " +
 		"the account's outbound identity federation issuer, " +
 		"`https://<uuid>.tokens.sts.global.api.aws` (the `issuer_identifier` of " +

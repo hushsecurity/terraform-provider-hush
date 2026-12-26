@@ -417,12 +417,13 @@ resource "hush_access_policy" "github_app_example" {
   }
 }
 
-# Create an access policy for an access manager running on EC2 without SPIRE.
-# Its workloads identify themselves with their IAM role's web identity token,
-# exchanged with the access manager for a session token, rather than a SPIRE
-# identity. An aws OIDC provider needs the role named in sub: by ARN with
-# jwt:eq, or by a path ending in / below the root with jwt:pfx.
-resource "hush_access_policy" "jwt_example" {
+# Create an access policy for an access manager running on EC2 without SPIRE,
+# on a deployment of kind systemd. Its workloads identify themselves with the
+# AWS web identity token of the instance's role, exchanged with the access
+# manager for a session token, rather than a SPIRE identity. The token must come
+# from an EC2 instance; aws-ec2:role names the instance profile's role, and the
+# other aws-ec2: criteria narrow it down.
+resource "hush_access_policy" "ec2_example" {
   name                 = "prod-ec2-payments-policy"
   description          = "Payments service on EC2"
   access_credential_id = hush_plaintext_access_credential.example.id
@@ -430,9 +431,19 @@ resource "hush_access_policy" "jwt_example" {
   oidc_provider_id     = hush_oidc_provider.aws.id
 
   attestation_criteria {
-    type  = "jwt:eq"
-    key   = "sub"
+    type  = "aws-ec2:role"
     value = "arn:aws:iam::123456789012:role/payments"
+  }
+
+  attestation_criteria {
+    type  = "aws-ec2:region"
+    value = "eu-west-1"
+  }
+
+  attestation_criteria {
+    type  = "aws-ec2:role-tag"
+    key   = "team"
+    value = "payments"
   }
 
   sdk_delivery_config {
@@ -450,7 +461,7 @@ resource "hush_access_policy" "jwt_example" {
 ### Required
 
 - `access_credential_id` (String) The ID of the access credential
-- `attestation_criteria` (Block List, Min: 1) The attestation criteria for the access policy: all must match. Either `k8s:` criteria, which match a Kubernetes pod by its SPIRE identity, or `jwt:` criteria, which match the claims of the JWT a workload presents instead, for an access manager running without SPIRE, such as on EC2, and need `oidc_provider_id`; the two kinds cannot be mixed (see [below for nested schema](#nestedblock--attestation_criteria))
+- `attestation_criteria` (Block List, Min: 1) The attestation criteria for the access policy: all must match. Either `k8s:` criteria, which match a Kubernetes pod by its SPIRE identity, or `aws-ec2:` criteria, which match the AWS token a workload on an EC2 instance presents instead, for an access manager running on the instance without SPIRE, and need `oidc_provider_id`; the two kinds cannot be mixed. A policy with `aws-ec2:` criteria takes exactly one `aws-ec2:role`, at most one each of `aws-ec2:region` and `aws-ec2:vpc`, and at most one `aws-ec2:role-tag` per tag key. The API refuses it at apply for a deployment that is not of kind `systemd`, and refuses every policy for a deployment of kind `serverless` (see [below for nested schema](#nestedblock--attestation_criteria))
 - `deployment_ids` (List of String) The list of deployment IDs. Currently limited to a single deployment
 - `name` (String) The name of the access policy
 
@@ -464,7 +475,7 @@ resource "hush_access_policy" "jwt_example" {
 - `env_delivery_config` (Block List) Environment variable delivery configuration for the access policy (see [below for nested schema](#nestedblock--env_delivery_config))
 - `gcp_wif_delivery_config` (Block List, Max: 1) GCP WIF delivery configuration for the access policy (see [below for nested schema](#nestedblock--gcp_wif_delivery_config))
 - `github_app_delivery_config` (Block List, Max: 1) GitHub App delivery configuration for the access policy. The access manager mints a GitHub App installation token for the pod, writes it to the file named by `HUSH_GITHUB_TOKEN_FILE`, configures `gh` through `GH_CONFIG_DIR` and refreshes both before the token expires. Only valid with a `github_app` access credential. The API refuses a `k8s:container-name` attestation criterion on such a policy at apply, since the token reaches every container of the pod (see [below for nested schema](#nestedblock--github_app_delivery_config))
-- `oidc_provider_id` (String) The ID of the `hush_oidc_provider` that verifies the JWT a workload exchanges with the access manager for a session token, in place of a SPIRE identity. Required with `jwt:` attestation criteria and only valid with them, and with `env_delivery_config` or `sdk_delivery_config`. The API refuses at apply a policy whose criteria do not name the workload for the provider's type: see `type` of `hush_oidc_provider`
+- `oidc_provider_id` (String) The ID of the `hush_oidc_provider` of type `aws` that verifies the AWS token a workload exchanges with the access manager for a session token, in place of a SPIRE identity. Required with `aws-ec2:` attestation criteria and only valid with them, and with `env_delivery_config` or `sdk_delivery_config`. The API refuses at apply a provider of another type
 - `priority` (Number) The priority of the access policy, from 0 to 1000. When several policies deliver the same environment variable, file or cloud identity to a workload, the one with the higher priority wins
 - `sdk_delivery_config` (Block List, Max: 1) SDK delivery configuration for the access policy (see [below for nested schema](#nestedblock--sdk_delivery_config))
 - `tags` (Map of String) Tags such as `owner = "payments"`, at most 20. A key is 1-63 characters of letters, digits and `_ . -`, starting with a letter; a value is up to 63 characters, and an empty value makes a key-only tag. hush-exporter can turn them into metric labels.
@@ -481,12 +492,12 @@ resource "hush_access_policy" "jwt_example" {
 
 Required:
 
-- `type` (String) The type of attestation criterion: `k8s:ns`, `k8s:sa`, `k8s:pod-label`, `k8s:pod-name` or `k8s:container-name`, or a claim of the workload's JWT: `jwt:eq` (equals), `jwt:pfx` (starts with) or `jwt:sfx` (ends with)
-- `value` (String) The value of the attestation criterion. Not empty for a `jwt:` type
+- `type` (String) The type of attestation criterion: `k8s:ns`, `k8s:sa`, `k8s:pod-label`, `k8s:pod-name` or `k8s:container-name`, or a claim of the instance's AWS token: `aws-ec2:role` (the instance profile's role ARN, `arn:<partition>:iam::<account>:role/<path><name>`, in the `aws`, `aws-us-gov` or `aws-cn` partition), `aws-ec2:region` (such as `eu-west-1`), `aws-ec2:vpc` (such as `vpc-0a1b2c3d`) or `aws-ec2:role-tag` (a tag of the role). `jwt:` criteria are no longer accepted
+- `value` (String) The value of the attestation criterion. For `aws-ec2:role-tag`, the tag's value, at most 256 characters
 
 Optional:
 
-- `key` (String) The label name for `k8s:pod-label`, or the claim name, without `:`, for a `jwt:` type. The claim must be a top-level string or list of strings
+- `key` (String) The label name for `k8s:pod-label`, or the tag key for `aws-ec2:role-tag`, 1 to 128 characters, not starting with `aws:`. Not set for other types
 
 
 <a id="nestedblock--aws_wif_delivery_config"></a>
