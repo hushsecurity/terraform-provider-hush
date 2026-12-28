@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Fixed
+
+* **Cloudflare docs**: the `hush_cloudflare_access_privilege` example that deploys one Worker granted `Workers Scripts Write`, an account group, on a `worker_scripts` grant, so its policy failed when the access manager issued the token. It now grants `Individual Workers Editor`, and the page names the `Individual Workers ...` groups for a grant on Workers. The pages also say that `client_ip` takes the workload's public egress addresses, that a call from outside the filter answers `401` on account endpoints and `403` on zone endpoints while `tokens/verify` still answers `active`, that the credential reaches most Cloudflare products but not all, and that `account_id` cannot change while a token issued from the credential awaits revocation.
+
 ## [1.49.0] - 2026-12-27
 
 ### Added
