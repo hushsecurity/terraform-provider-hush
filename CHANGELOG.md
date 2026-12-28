@@ -8,6 +8,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Added
+
+* **Connector credentials for MCP applications**: `hush_mcp_application` takes `auth` with `type = "connector"`, for a catalog entry that lists `connector` in its `auth_types`. `access_credential_id` names an access credential and `access_privilege_ids` its access privilege; Hush issues the server's credential from them, and the gateway sends it in the headers the entry sets, shown in `auth.headers`. The application holds no secret and takes no `client_id`. The access credential must be of one of the entry's `connector_types`, which `hush_mcp_catalog_entry` now shows, and must serve the application's deployment, so an application with a connector is placed on one deployment. Another access credential or privilege is changed in place; adding a connector to an application, or swapping it for another type of `auth`, replaces the application. Needs a Hush release with connector auth on MCP applications, and a gateway on the deployment that supports it: an older gateway leaves the application out.
+
+  ```hcl
+  resource "hush_mcp_application" "coralogix" {
+    app_catalog_id = "coralogix"
+    display_name   = "Coralogix"
+    deployment_ids = [hush_deployment.gateway.id]
+    url_label      = "EU2"
+
+    auth {
+      type                 = "connector"
+      access_credential_id = hush_coralogix_access_credential.gateway.id
+      access_privilege_ids = [hush_coralogix_access_privilege.data_querying.id]
+    }
+  }
+  ```
+
 ### Fixed
 
 * **Cloudflare docs**: the `hush_cloudflare_access_privilege` example that deploys one Worker granted `Workers Scripts Write`, an account group, on a `worker_scripts` grant, so its policy failed when the access manager issued the token. It now grants `Individual Workers Editor`, and the page names the `Individual Workers ...` groups for a grant on Workers. The pages also say that `client_ip` takes the workload's public egress addresses, that a call from outside the filter answers `401` on account endpoints and `403` on zone endpoints while `tokens/verify` still answers `active`, that the credential reaches most Cloudflare products but not all, and that `account_id` cannot change while a token issued from the credential awaits revocation.
