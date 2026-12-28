@@ -25,3 +25,14 @@ resource "hush_cedar_policy" "github_weekdays" {
     };
   EOT
 }
+
+# Block a set of MCP resources, by URI without the application's name.
+resource "hush_cedar_policy" "internal_tools_finance" {
+  application_id = hush_mcp_application.internal_tools_eu.id
+  name           = "No finance documents"
+
+  policy = <<-EOT
+    forbid (principal, action == Action::"ReadResource", resource)
+    when { resource.uri like "docs://finance/*" };
+  EOT
+}

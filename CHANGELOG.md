@@ -64,6 +64,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
   }
   ```
 
+### Changed
+
+* **`hush_cedar_policy`**: policies can also decide on prompts (`Action::"GetPrompt"`, `Prompt::"<app>/<prompt>"`) and resources (`Action::"ReadResource"`, `Resource::"<uri>"`). `resource.uri`, for patterns, is only for policies scoped to `Action::"ReadResource"` or `Resource`. A matching `@consent` policy blocks prompts and resources, since only tools can ask for consent. Policies already applied change too: one that names no action now covers prompts and resources, and an application whose `permit` policies cover only tools has its prompts and resources blocked. A policy that reads an argument can fail on prompts and resources, since resources have none and prompt arguments can be missing. Use `action == Action::"CallTool"` to keep a policy on tools only. Needs a Hush release and a gateway that support it: an older gateway doesn't check prompts and resources.
+
 ### Fixed
 
 * **Changing `auth` from `client_credentials` to another type**: on `hush_custom_mcp_application` and `hush_custom_api_application`, the plan was refused over `scopes` the configuration no longer had, or the apply over an `auth_method` it didn't have. The type is now changed in place.
