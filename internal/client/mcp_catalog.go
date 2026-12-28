@@ -40,6 +40,7 @@ type MCPCatalogEntry struct {
 	OAuthRelay         bool        `json:"oauth_relay"`
 	AuthTypes          []string    `json:"auth_types"`
 	AuthRequired       bool        `json:"auth_required"`
+	ConnectorTypes     []string    `json:"connector_types"`
 	IDJAG              bool        `json:"id_jag"`
 }
 

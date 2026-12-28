@@ -65,8 +65,9 @@ func registerFakeCatalogEntry(id string, manualRegistration bool) {
 
 // fakeCatalog holds one entry of each shape an application treats
 // differently: several labelled addresses, a single unlabelled one that needs
-// manually registered OAuth credentials, a server Hush hosts, and a hosted one
-// per region that takes only client credentials.
+// manually registered OAuth credentials, a server Hush hosts, a hosted one
+// per region that takes only client credentials, and one that takes a token
+// or a Coralogix connector.
 func fakeCatalog() map[string]map[string]any {
 	tools := []map[string]any{
 		{"name": "search", "type": "read", "description": "Search", "operation": nil},
@@ -108,6 +109,17 @@ func fakeCatalog() map[string]map[string]any {
 				"US-1": "https://api.crowdstrike.com/oauth2/token",
 				"EU-1": "https://api.eu-1.crowdstrike.com/oauth2/token",
 			},
+		},
+		"coralogix": {
+			"display_name": "Coralogix", "category": "Observability",
+			"urls": []map[string]any{
+				{"label": label("US1"), "url": "https://api.us1.coralogix.com/mgmt/api/v1/mcp"},
+				{"label": label("EU1"), "url": "https://api.eu1.coralogix.com/mgmt/api/v1/mcp"},
+			},
+			"hosted": false, "scopes": []string{}, "tools": tools,
+			"manual_registration": false, "oauth_relay": false,
+			"auth_types": []string{"bearer", "connector"}, "auth_required": false,
+			"connector_types": []string{"coralogix"},
 		},
 	}
 }

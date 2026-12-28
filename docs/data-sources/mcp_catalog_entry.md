@@ -38,8 +38,9 @@ output "datadog_destructive_tools" {
 ### Read-Only
 
 - `auth_required` (Boolean) Whether the server has no OAuth, so an application of it requires `auth`.
-- `auth_types` (List of String) The fixed credentials an application of the entry can take in `auth` instead of per-user OAuth: 'bearer', 'basic', 'header' or 'client_credentials'.
+- `auth_types` (List of String) The fixed credentials an application of the entry can take in `auth` instead of per-user OAuth: 'bearer', 'basic', 'header', 'client_credentials' or 'connector'.
 - `category` (String) The catalog category the server is listed under.
+- `connector_types` (List of String) The types of access credential, such as 'coralogix', that an application of the entry can take its credential from, with `auth` type 'connector'. Empty when the entry takes no connector.
 - `display_name` (String) The name the catalog shows for the server.
 - `hosted` (Boolean) Whether Hush hosts the server itself. A hosted server is reachable only from gateways Hush runs, so an application made from it can only be placed on deployments of kind 'hosted'.
 - `id` (String) The ID of this resource.
