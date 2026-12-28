@@ -41,6 +41,8 @@ type MCPAuth struct {
 	Username string `json:"username,omitempty"` // basic only
 	Name     string `json:"name,omitempty"`     // header only
 
+	Headers map[string]string `json:"headers,omitempty"`
+
 	// client_credentials only
 	ClientID   string   `json:"client_id,omitempty"`
 	TokenURL   string   `json:"token_url,omitempty"`

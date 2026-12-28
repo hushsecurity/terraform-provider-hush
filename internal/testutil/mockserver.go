@@ -182,6 +182,17 @@ func (ms *MockServer) HasObject(storeKey, id string) bool {
 	return ok
 }
 
+// Object returns a copy of an object in the mock store.
+func (ms *MockServer) Object(storeKey, id string) (map[string]any, bool) {
+	ms.mu.Lock()
+	defer ms.mu.Unlock()
+	obj, ok := ms.store[storeKey][id].(map[string]any)
+	if !ok {
+		return nil, false
+	}
+	return maps.Clone(obj), true
+}
+
 // OnOperation registers a hook for a resource type and operation.
 func (ms *MockServer) OnOperation(resourceType string, op Operation, hook HookFunc) {
 	ms.mu.Lock()

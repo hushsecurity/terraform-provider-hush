@@ -116,3 +116,29 @@ resource "hush_mcp_application" "falcon" {
     secret_wo_version = "1"
   }
 }
+
+# Coralogix with team API keys Hush issues from a Coralogix access credential,
+# which must serve the application's deployment. The gateway sends the issued
+# key in the header the catalog entry sets.
+resource "hush_coralogix_access_credential" "gateway" {
+  name           = "coralogix-gateway"
+  deployment_ids = [hush_deployment.gateway.id]
+  region         = "eu2"
+  team_id        = "4011234"
+
+  api_key_wo         = var.coralogix_root_api_key
+  api_key_wo_version = "1"
+}
+
+resource "hush_mcp_application" "coralogix" {
+  app_catalog_id = "coralogix"
+  display_name   = "Coralogix"
+  deployment_ids = [hush_deployment.gateway.id]
+  url_label      = "EU2"
+
+  auth {
+    type                 = "connector"
+    access_credential_id = hush_coralogix_access_credential.gateway.id
+    access_privilege_ids = [hush_coralogix_access_privilege.data_querying.id]
+  }
+}

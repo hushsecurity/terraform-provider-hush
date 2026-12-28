@@ -21,6 +21,10 @@ var (
 // Entries that get Hush's Entra app when the application names no client.
 var EntraMCPCatalogIDs = []string{"m365", "azuredevops"}
 
+const MCPAuthTypeConnector = "connector"
+
+var CatalogMCPAuthTypes = append(slices.Clone(MCPAuthTypes), MCPAuthTypeConnector)
+
 // The operations the gateway can apply to a tool call.
 var ToolOperations = []string{"allow", "block", "user_consent"}
 
@@ -76,6 +80,8 @@ type MCPApplication struct {
 	IDJAG              bool         `json:"id_jag"`
 	Alias              *string      `json:"alias"`
 	Auth               *MCPAuth     `json:"auth"`
+	AccessCredentialID *string      `json:"access_credential_id"`
+	AccessPrivilegeIDs []string     `json:"access_privilege_ids"`
 
 	// Returned by the Google and QuickBooks routes only.
 	GoogleProjectID     *string `json:"google_project_id,omitempty"`
@@ -163,6 +169,14 @@ type ToolOperationChange struct {
 type ToolGroupOperationChange struct {
 	Type      string `json:"type"`
 	Operation string `json:"operation"`
+}
+
+func ConnectorAuthInput(accessCredentialID string, accessPrivilegeIDs []string) map[string]any {
+	return map[string]any{
+		"type":                 MCPAuthTypeConnector,
+		"access_credential_id": accessCredentialID,
+		"access_privilege_ids": accessPrivilegeIDs,
+	}
 }
 
 func IsGoogleMCPCatalogID(appCatalogID string) bool {

@@ -9,6 +9,20 @@ import (
 
 const accessPrivilegesEndpoint = "/v1/access_privileges"
 
+type AccessPrivilege struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Type string `json:"type"`
+}
+
+func GetAccessPrivilege(ctx context.Context, c *Client, id string) (*AccessPrivilege, error) {
+	var resp AccessPrivilege
+	if err := c.doRequest(ctx, http.MethodGet, fmt.Sprintf("%s/%s", accessPrivilegesEndpoint, id), nil, &resp); err != nil {
+		return nil, err
+	}
+	return &resp, nil
+}
+
 // Postgres
 
 type PostgresGrant struct {

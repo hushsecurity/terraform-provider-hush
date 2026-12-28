@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hushsecurity/terraform-provider-hush/internal/client"
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/assignment"
@@ -32,7 +33,7 @@ func customizeDiff(ctx context.Context, d *schema.ResourceDiff, m any) error {
 	if err := validateAuth(d); err != nil {
 		return err
 	}
-	if err := forceNewOnAuthRemoval(d); err != nil {
+	if err := forceNewOnAuthChange(d); err != nil {
 		return err
 	}
 	if !d.NewValueKnown("app_catalog_id") {
@@ -46,10 +47,17 @@ func customizeDiff(ctx context.Context, d *schema.ResourceDiff, m any) error {
 	// creation or when auth changes: url_label cannot change afterwards, and
 	// a credential the entry needs was already given or the application would
 	// not exist.
-	if (d.Id() != "" && !d.HasChange("auth")) || m == nil {
+	if m == nil {
 		return nil
 	}
-	return validateAgainstEntry(ctx, d, m.(*client.Client), appCatalogID)
+	c := m.(*client.Client)
+	if d.Id() != "" && !d.HasChange("auth") {
+		if d.HasChange("deployment_ids") {
+			return validateConnector(ctx, d, c, appCatalogID, nil)
+		}
+		return nil
+	}
+	return validateAgainstEntry(ctx, d, c, appCatalogID)
 }
 
 // The Google and QuickBooks entries take a setting of their own, which their
@@ -86,6 +94,7 @@ type entryShape struct {
 	tools              []string // the tools an application of it starts with
 	authTypes          []string
 	authRequired       bool
+	connectorTypes     []string
 }
 
 // validateAgainstEntry reads the entry the application is created from. An
@@ -130,6 +139,7 @@ func validateAgainstEntry(ctx context.Context, d *schema.ResourceDiff, c *client
 		shape.manualRegistration = entry.ManualRegistration
 		shape.authTypes = entry.AuthTypes
 		shape.authRequired = entry.AuthRequired
+		shape.connectorTypes = entry.ConnectorTypes
 		for _, tool := range entry.Tools {
 			shape.tools = append(shape.tools, tool.Name)
 		}
@@ -145,6 +155,9 @@ func validateAgainstEntry(ctx context.Context, d *schema.ResourceDiff, c *client
 		return err
 	}
 	if err := validateAuthType(d, appCatalogID, shape); err != nil {
+		return err
+	}
+	if err := validateConnector(ctx, d, c, appCatalogID, shape.connectorTypes); err != nil {
 		return err
 	}
 	// heimdall refuses the create unless it gets both halves, or auth.
@@ -253,19 +266,29 @@ func validateAuth(d *schema.ResourceDiff) error {
 	if !d.NewValueKnown("auth") || len(d.Get("auth").([]any)) == 0 {
 		return nil
 	}
-	set := func(name string) bool { return writeonly.IsSetNested(d, "auth", 0, name) }
-	switch {
-	case set("secret") && set("secret_wo"):
-		return fmt.Errorf("auth: secret and secret_wo are mutually exclusive")
-	case !set("secret") && !set("secret_wo"):
-		return fmt.Errorf("auth: one of secret or secret_wo is required")
-	case set("secret_wo") && !set("secret_wo_version"):
-		return fmt.Errorf("auth: secret_wo requires secret_wo_version")
-	}
 	if !d.NewValueKnown("auth.0.type") {
 		return nil
 	}
+	set := func(name string) bool { return writeonly.IsSetNested(d, "auth", 0, name) }
+	privileges := authPrivilegesSet(d)
 	authType := d.Get("auth.0.type").(string)
+	if authType == client.MCPAuthTypeConnector {
+		if err := validateConnectorAuth(d, set, privileges); err != nil {
+			return err
+		}
+	} else {
+		switch {
+		case set("access_credential_id") || privileges:
+			return fmt.Errorf("auth: access_credential_id and access_privilege_ids are only valid "+
+				"with type %q", client.MCPAuthTypeConnector)
+		case set("secret") && set("secret_wo"):
+			return fmt.Errorf("auth: secret and secret_wo are mutually exclusive")
+		case !set("secret") && !set("secret_wo"):
+			return fmt.Errorf("auth: one of secret or secret_wo is required")
+		case set("secret_wo") && !set("secret_wo_version"):
+			return fmt.Errorf("auth: secret_wo requires secret_wo_version")
+		}
+	}
 	for _, rule := range [][2]string{
 		{"username", client.MCPAuthTypeBasic},
 		{"name", client.MCPAuthTypeHeader},
@@ -278,6 +301,10 @@ func validateAuth(d *schema.ResourceDiff) error {
 		if authType != wantType && set(field) {
 			return fmt.Errorf("auth: %s is only valid with type %q", field, wantType)
 		}
+	}
+	if authType == client.MCPAuthTypeConnector && writeonly.IsSet(d, "client_id") {
+		return fmt.Errorf("auth: type %q takes no client_id, since a connector may send the "+
+			"Authorization header OAuth needs", authType)
 	}
 	// OAuth sends its token in Authorization too, so only one of them can.
 	if authType != client.MCPAuthTypeHeader && writeonly.IsSet(d, "client_id") {
@@ -312,11 +339,145 @@ func validateAuthType(d *schema.ResourceDiff, appCatalogID string, shape entrySh
 	return nil
 }
 
-// heimdall replaces an application's auth but can't remove it.
-func forceNewOnAuthRemoval(d *schema.ResourceDiff) error {
-	old, new := d.GetChange("auth")
-	if d.Id() != "" && len(old.([]any)) > 0 && len(new.([]any)) == 0 {
-		return d.ForceNew("auth")
+func authPrivilegesSet(d *schema.ResourceDiff) bool {
+	ids, known := configuredPrivilegeIDs(d)
+	return !known || len(ids) > 0
+}
+
+func configuredPrivilegeIDs(d *schema.ResourceDiff) ([]string, bool) {
+	raw := d.GetRawConfig()
+	if raw.IsNull() {
+		return nil, true
+	}
+	if !raw.IsKnown() {
+		return nil, false
+	}
+	blocks := raw.GetAttr("auth")
+	if !blocks.IsKnown() {
+		return nil, false
+	}
+	if blocks.IsNull() || blocks.LengthInt() == 0 {
+		return nil, true
+	}
+	block := blocks.Index(cty.NumberIntVal(0))
+	if !block.IsKnown() {
+		return nil, false
+	}
+	if block.IsNull() {
+		return nil, true
+	}
+	list := block.GetAttr("access_privilege_ids")
+	if !list.IsWhollyKnown() {
+		return nil, false
+	}
+	if list.IsNull() {
+		return nil, true
+	}
+	var ids []string
+	for it := list.ElementIterator(); it.Next(); {
+		if _, v := it.Element(); !v.IsNull() {
+			ids = append(ids, v.AsString())
+		}
+	}
+	return ids, true
+}
+
+func validateConnectorAuth(d *schema.ResourceDiff, set func(string) bool, privileges bool) error {
+	switch {
+	case set("secret") || set("secret_wo") || set("secret_wo_version"):
+		return fmt.Errorf("auth: type %q takes no secret, Hush issues it from the access credential",
+			client.MCPAuthTypeConnector)
+	case !set("access_credential_id"):
+		return fmt.Errorf("auth: access_credential_id is required with type %q", client.MCPAuthTypeConnector)
+	case !privileges:
+		return fmt.Errorf("auth: access_privilege_ids is required with type %q", client.MCPAuthTypeConnector)
+	}
+	if d.NewValueKnown("deployment_ids") && d.Get("deployment_ids").(*schema.Set).Len() > 1 {
+		return fmt.Errorf("deployment_ids: an application with auth type %q is placed on one deployment",
+			client.MCPAuthTypeConnector)
 	}
 	return nil
+}
+
+func validateConnector(
+	ctx context.Context, d *schema.ResourceDiff, c *client.Client, appCatalogID string, connectorTypes []string,
+) error {
+	if !d.NewValueKnown("auth") || len(d.Get("auth").([]any)) == 0 ||
+		!d.NewValueKnown("auth.0.type") || d.Get("auth.0.type") != client.MCPAuthTypeConnector {
+		return nil
+	}
+	credentialType := ""
+	if id := d.Get("auth.0.access_credential_id").(string); d.NewValueKnown("auth.0.access_credential_id") && id != "" {
+		cred, err := client.GetAccessCredential(ctx, c, id)
+		if missing(err) {
+			return fmt.Errorf("auth: no access credential %q", id)
+		}
+		if err == nil {
+			if err := validateConnectorCredential(d, id, cred, appCatalogID, connectorTypes); err != nil {
+				return err
+			}
+			credentialType = string(cred.Type)
+		}
+	}
+	ids, known := configuredPrivilegeIDs(d)
+	if !known {
+		return nil
+	}
+	for _, id := range ids {
+		privilege, err := client.GetAccessPrivilege(ctx, c, id)
+		if missing(err) {
+			return fmt.Errorf("auth: no access privilege %q", id)
+		}
+		if err == nil && credentialType != "" && privilege.Type != credentialType {
+			return fmt.Errorf("auth: access privilege %q is of type %q, and the access credential of type %q",
+				id, privilege.Type, credentialType)
+		}
+	}
+	return nil
+}
+
+func validateConnectorCredential(
+	d *schema.ResourceDiff, id string, cred *client.AccessCredential, appCatalogID string, connectorTypes []string,
+) error {
+	if len(connectorTypes) > 0 && !slices.Contains(connectorTypes, string(cred.Type)) {
+		return fmt.Errorf("auth: access credential %q is of type %q, and %q takes %s",
+			id, cred.Type, appCatalogID, strings.Join(connectorTypes, " or "))
+	}
+	if !d.NewValueKnown("deployment_ids") {
+		return nil
+	}
+	for _, v := range d.Get("deployment_ids").(*schema.Set).List() {
+		if deployment, _ := v.(string); deployment != "" && !slices.Contains(cred.DeploymentIDs, deployment) {
+			return fmt.Errorf("auth: access credential %q does not serve deployment %q", id, deployment)
+		}
+	}
+	return nil
+}
+
+func missing(err error) bool {
+	return client.IsNotFoundError(err) || client.IsValidationError(err)
+}
+
+func forceNewOnAuthChange(d *schema.ResourceDiff) error {
+	if d.Id() == "" {
+		return nil
+	}
+	old, new := d.GetChange("auth")
+	before, after := len(old.([]any)), len(new.([]any))
+	moved := d.NewValueKnown("auth.0.type") && connectorAuth(old) != connectorAuth(new)
+	switch {
+	case before > 0 && after == 0, moved && before == 0:
+		return d.ForceNew("auth")
+	case moved:
+		return d.ForceNew("auth.0.type")
+	}
+	return nil
+}
+
+func connectorAuth(v any) bool {
+	blocks := v.([]any)
+	if len(blocks) == 0 || blocks[0] == nil {
+		return false
+	}
+	return blocks[0].(map[string]any)["type"] == client.MCPAuthTypeConnector
 }
