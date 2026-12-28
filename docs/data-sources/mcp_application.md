@@ -92,8 +92,11 @@ Read-Only:
 
 Read-Only:
 
+- `access_credential_id` (String)
+- `access_privilege_ids` (List of String)
 - `auth_method` (String)
 - `client_id` (String)
+- `headers` (Map of String)
 - `name` (String)
 - `token_url` (String)
 - `type` (String)

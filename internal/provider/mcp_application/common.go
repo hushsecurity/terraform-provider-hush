@@ -49,15 +49,18 @@ const (
 	quickbooksDesc        = "The QuickBooks company the server works on. Required, and only allowed, for the 'quickbooks' entry."
 	qbCompanyIDDesc       = "The QuickBooks company (realm) id."
 	qbSandboxDesc         = "Whether the company is a sandbox one, reached with the Intuit app's development keys."
-	authDesc              = "A fixed credential the gateway presents to the server instead of per-user OAuth, for an entry that takes one (the catalog entry's `auth_types`). Required for an entry with `auth_required`. Removing it replaces the application."
-	authTypeDesc          = "One of the entry's `auth_types`: 'bearer', 'basic', 'header' or 'client_credentials'."
+	authDesc              = "A fixed credential the gateway presents to the server instead of per-user OAuth, for an entry that takes one (the catalog entry's `auth_types`). With type 'connector' Hush issues the credential from an access credential, and the application takes no `client_id`. An application with `auth` cannot share its `name` with another application, so it needs an `alias` of its own when another application of the same entry and `url_label` exists. Required for an entry with `auth_required`. Removing it, or changing its type to or from 'connector', replaces the application."
+	authTypeDesc          = "One of the entry's `auth_types`: 'bearer', 'basic', 'header', 'client_credentials' or 'connector'."
 	authUsernameDesc      = "The user name, for type 'basic'."
 	authNameDesc          = "The header the secret is sent in, for type 'header'."
 	authClientIDDesc      = "The client id, for type 'client_credentials'."
 	authTokenURLDesc      = "The token endpoint the gateway gets access tokens from, for type 'client_credentials'. Set by the entry, from `url_label`."
 	authMethodDesc        = "How the client authenticates to the token endpoint, 'basic' or 'post', for type 'client_credentials'. Set by the entry."
-	authSecretDesc        = "The token, password, header value or client secret. Stored in Terraform state; prefer secret_wo. The API never returns it."
+	authSecretDesc        = "The token, password, header value or client secret, for every type but 'connector'. Stored in Terraform state; prefer secret_wo. The API never returns it."
 	authSecretWODesc      = "The secret, kept out of Terraform state."
+	authCredentialIDDesc  = "The access credential Hush issues the gateway's credential from, for type 'connector'. Its type must be one of the entry's `connector_types`, and it must serve the application's deployment: an application with a connector is placed on one deployment."
+	authPrivilegeIDsDesc  = "The access privilege the issued credential gets, as a list of one, for type 'connector'. It must be of the access credential's type. A Datadog privilege needs `key_type = \"both\"`."
+	authHeadersDesc       = "The templates of the headers the gateway sends, for type 'connector', as the entry sets them for the access credential's type. The gateway fills each `{item}` from the issued credential."
 	authSecretWOVerDesc   = "Change to send a new secret_wo. Required with it: a write-only value is not in state, so without a version a new secret would never be sent."
 	urlDesc               = "The address the gateway reaches the server at. Empty for a server Hush hosts."
 	hostedDesc            = "Whether Hush hosts the server."
@@ -209,7 +212,7 @@ func ResourceSchema() map[string]*schema.Schema {
 					Description:  authTypeDesc,
 					Type:         schema.TypeString,
 					Required:     true,
-					ValidateFunc: validation.StringInSlice(client.MCPAuthTypes, false),
+					ValidateFunc: validation.StringInSlice(client.CatalogMCPAuthTypes, false),
 				},
 				"username":    {Description: authUsernameDesc, Type: schema.TypeString, Optional: true},
 				"name":        {Description: authNameDesc, Type: schema.TypeString, Optional: true},
@@ -233,6 +236,21 @@ func ResourceSchema() map[string]*schema.Schema {
 					Description: authSecretWOVerDesc,
 					Type:        schema.TypeString,
 					Optional:    true,
+				},
+				"access_credential_id": {Description: authCredentialIDDesc, Type: schema.TypeString, Optional: true},
+				"access_privilege_ids": {
+					Description: authPrivilegeIDsDesc,
+					Type:        schema.TypeList,
+					Optional:    true,
+					Computed:    true,
+					MaxItems:    1,
+					Elem:        &schema.Schema{Type: schema.TypeString},
+				},
+				"headers": {
+					Description: authHeadersDesc,
+					Type:        schema.TypeMap,
+					Computed:    true,
+					Elem:        &schema.Schema{Type: schema.TypeString},
 				},
 			}},
 		},

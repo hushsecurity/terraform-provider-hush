@@ -374,6 +374,15 @@ func expandAuth(d *schema.ResourceData) map[string]any {
 		return nil
 	}
 	block := blocks[0].(map[string]any)
+	if block["type"] == client.MCPAuthTypeConnector {
+		var privilegeIDs []string
+		for _, v := range block["access_privilege_ids"].([]any) {
+			id, _ := v.(string)
+			privilegeIDs = append(privilegeIDs, id)
+		}
+		credentialID, _ := block["access_credential_id"].(string)
+		return client.ConnectorAuthInput(credentialID, privilegeIDs)
+	}
 	secret, _ := block["secret"].(string)
 	if secret == "" {
 		secret = writeonly.GetNestedString(d, "auth", 0, "secret_wo")
@@ -451,6 +460,10 @@ func flatten(d *schema.ResourceData, app *client.MCPApplication, managed bool) e
 			"client_id":   app.Auth.ClientID,
 			"token_url":   app.Auth.TokenURL,
 			"auth_method": app.Auth.AuthMethod,
+
+			"access_credential_id": deref(app.AccessCredentialID),
+			"access_privilege_ids": app.AccessPrivilegeIDs,
+			"headers":              app.Auth.Headers,
 		}
 		if managed {
 			block["secret"] = d.Get("auth.0.secret")

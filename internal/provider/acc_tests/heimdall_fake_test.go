@@ -46,6 +46,44 @@ var heimdall = &fakeHeimdall{
 	servers:        map[string]map[string]any{},
 }
 
+// seedAccessCredential adds an access credential an application can take as
+// its connector to the mock store, where heimdall and the provider's plan both
+// read it, as they read midgard.
+func seedAccessCredential(id, typ string, deployments ...string) {
+	registerMockSetup(func(ms *testutil.MockServer) {
+		ms.SeedObject("access_credentials", id, map[string]any{
+			"id": id, "name": id, "type": typ, "deployment_ids": deployments, "status": "ok",
+		})
+	})
+}
+
+// seedAccessPrivilege adds an access privilege to the mock store.
+func seedAccessPrivilege(id, typ string) {
+	registerMockSetup(func(ms *testutil.MockServer) {
+		ms.SeedObject("access_privileges", id, map[string]any{"id": id, "name": id, "type": typ})
+	})
+}
+
+// fakeConnectorOf reads an access credential from the mock store, as heimdall
+// reads a connector from midgard.
+func fakeConnectorOf(id string) (typ string, deployments []string, ok bool) {
+	cred, ok := mockServer.Object("access_credentials", id)
+	if !ok {
+		return "", nil, false
+	}
+	typ, _ = cred["type"].(string)
+	switch list := cred["deployment_ids"].(type) {
+	case []string:
+		deployments = list
+	case []any:
+		for _, v := range list {
+			s, _ := v.(string)
+			deployments = append(deployments, s)
+		}
+	}
+	return typ, deployments, true
+}
+
 func label(s string) *string { return &s }
 
 // registerFakeCatalogEntry adds a single-address entry to the fake catalog.
@@ -120,6 +158,9 @@ func fakeCatalog() map[string]map[string]any {
 			"manual_registration": false, "oauth_relay": false,
 			"auth_types": []string{"bearer", "connector"}, "auth_required": false,
 			"connector_types": []string{"coralogix"},
+			"connector_headers": map[string]map[string]any{
+				"coralogix": {"Authorization": "Bearer {api_key}"},
+			},
 		},
 	}
 }
@@ -548,7 +589,7 @@ func (h *fakeHeimdall) createApp(w http.ResponseWriter, r *http.Request) {
 		},
 		"tools": cloneTools(entry["tools"]),
 	}
-	if problem := fakeCatalogAuth(entry, label, body); problem != "" {
+	if problem := h.catalogAuth(entry, label, body, body["deployment_ids"], body["client_id"]); problem != "" {
 		testutil.WriteError(w, http.StatusUnprocessableEntity, problem)
 		return
 	}
@@ -760,6 +801,7 @@ func (h *fakeHeimdall) getCatalogEntry(w http.ResponseWriter, r *http.Request) {
 	out["app_catalog_id"] = id
 	out["type"] = "mcp"
 	delete(out, "token_urls")
+	delete(out, "connector_headers")
 	if out["hosted"] == true {
 		labels := []any{}
 		for _, option := range urlOptions(entry["urls"]) {
@@ -964,9 +1006,11 @@ func (h *fakeHeimdall) listApps(w http.ResponseWriter, r *http.Request) {
 	testutil.WriteJSON(w, http.StatusOK, map[string]any{"items": items, "next_page": next})
 }
 
-// fakeCatalogAuth checks a create's auth against the entry and masks it the
-// way heimdall shows it, moving the secret to body["auth_secret"].
-func fakeCatalogAuth(entry map[string]any, label string, body map[string]any) string {
+// catalogAuth checks a create's or a patch's auth against the entry and masks
+// it the way heimdall shows it, moving the secret to body["auth_secret"].
+// deployments are those the application will be placed on, and clientID the
+// OAuth client it will have.
+func (h *fakeHeimdall) catalogAuth(entry map[string]any, label string, body map[string]any, deployments, clientID any) string {
 	auth, _ := body["auth"].(map[string]any)
 	types, _ := entry["auth_types"].([]string)
 	if auth == nil {
@@ -978,6 +1022,9 @@ func fakeCatalogAuth(entry map[string]any, label string, body map[string]any) st
 	authType, _ := auth["type"].(string)
 	if !slices.Contains(types, authType) {
 		return "auth type " + authType + " not supported"
+	}
+	if authType == client.MCPAuthTypeConnector {
+		return h.connectorAuth(entry, auth, body, deployments, clientID)
 	}
 	field := authSecretKey[authType]
 	if auth[field] == nil || auth[field] == "" {
@@ -998,10 +1045,57 @@ func fakeCatalogAuth(entry map[string]any, label string, body map[string]any) st
 	return ""
 }
 
-// patchAuth replaces an application's auth, which heimdall can't remove.
+// connectorAuth resolves a connector auth to the headers the entry renders
+// for the connector's type, which is all heimdall shows of it, and moves the
+// connector's ids to the application's own fields. Headers that claim
+// Authorization leave no room for an OAuth client.
+func (h *fakeHeimdall) connectorAuth(entry, auth, body map[string]any, deployments, clientID any) string {
+	for key := range auth {
+		if key != "type" && key != "access_credential_id" && key != "access_privilege_ids" {
+			return key + ": extra inputs are not permitted"
+		}
+	}
+	privileges, _ := auth["access_privilege_ids"].([]any)
+	if len(privileges) != 1 {
+		return "access_privilege_ids must hold one id"
+	}
+	id, _ := auth["access_credential_id"].(string)
+	typ, served, ok := fakeConnectorOf(id)
+	if !ok {
+		return "connector " + id + " does not exist"
+	}
+	placed, _ := deployments.([]any)
+	if len(placed) > 1 {
+		return "an application on a connector serves at most one deployment"
+	}
+	if len(placed) == 1 && !slices.Contains(served, placed[0].(string)) {
+		return "connector " + id + " does not serve deployment " + placed[0].(string)
+	}
+	headers := entry["connector_headers"].(map[string]map[string]any)[typ]
+	if headers == nil {
+		return "connector " + id + " is a " + typ + " connector, which the entry does not take"
+	}
+	if _, claims := headers["Authorization"]; claims && clientID != nil && clientID != "" {
+		return "auth type connector cannot be combined with OAuth; both set Authorization"
+	}
+	body["auth"] = map[string]any{"type": client.MCPAuthTypeConnector, "headers": maps.Clone(headers)}
+	body["access_credential_id"] = id
+	body["access_privilege_ids"] = privileges
+	return ""
+}
+
+// patchAuth replaces an application's auth, which heimdall can't remove. An
+// application keeps to a connector, or keeps off one, for its whole life.
 func (h *fakeHeimdall) patchAuth(id string, app, body map[string]any) string {
 	if body["auth"] == nil {
 		return "auth can't be null"
+	}
+	toConnector := body["auth"].(map[string]any)["type"] == client.MCPAuthTypeConnector
+	switch onConnector := app["access_credential_id"] != nil; {
+	case onConnector && !toConnector:
+		return "an application on a connector cannot move to another auth type"
+	case !onConnector && toConnector:
+		return "an application cannot move to a connector"
 	}
 	appCatalogID, _ := app["app_catalog_id"].(string)
 	entry, _ := h.entryFor(appCatalogID)
@@ -1012,8 +1106,19 @@ func (h *fakeHeimdall) patchAuth(id string, app, body map[string]any) string {
 			label = l
 		}
 	}
-	if problem := fakeCatalogAuth(entry, label, body); problem != "" {
+	deployments, ok := body["deployment_ids"]
+	if !ok {
+		deployments = app["deployment_ids"]
+	}
+	clientID, ok := body["client_id"]
+	if !ok {
+		clientID = app["client_id"]
+	}
+	if problem := h.catalogAuth(entry, label, body, deployments, clientID); problem != "" {
 		return problem
+	}
+	if toConnector {
+		return ""
 	}
 	app["auth"] = body["auth"]
 	h.appSecrets[id] = body["auth_secret"]
