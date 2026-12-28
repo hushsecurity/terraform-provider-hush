@@ -21,7 +21,8 @@ const (
 	manualRegistrationDesc = "Whether the server does not register OAuth clients on its own, so an application made from it needs `client_id` and `client_secret` from an OAuth app you registered with the provider."
 	oauthRelayDesc         = "Whether the server's OAuth flow goes through Hush's relay."
 	idJAGDesc              = "Whether the server takes Okta ID-JAGs (Cross App Access), so an application can set `id_jag`."
-	authTypesDesc          = "The fixed credentials an application of the entry can take in `auth` instead of per-user OAuth: 'bearer', 'basic', 'header' or 'client_credentials'."
+	authTypesDesc          = "The fixed credentials an application of the entry can take in `auth` instead of per-user OAuth: 'bearer', 'basic', 'header', 'client_credentials' or 'connector'."
+	connectorTypesDesc     = "The types of access credential, such as 'coralogix', that an application of the entry can take its credential from, with `auth` type 'connector'. Empty when the entry takes no connector."
 	authRequiredDesc       = "Whether the server has no OAuth, so an application of it requires `auth`."
 	scopesDesc             = "The OAuth scopes an application made from the entry requests by default."
 	urlsDesc               = "The addresses the server is reachable at. When there is more than one, an application picks one by its label through `url_label`. A hosted server's addresses are Hush's own, so only their labels are listed, with an empty url; one with a single address lists none."
@@ -52,6 +53,12 @@ func DataSource() *schema.Resource {
 			"id_jag":              {Description: idJAGDesc, Type: schema.TypeBool, Computed: true},
 			"auth_types": {
 				Description: authTypesDesc,
+				Type:        schema.TypeList,
+				Computed:    true,
+				Elem:        &schema.Schema{Type: schema.TypeString},
+			},
+			"connector_types": {
+				Description: connectorTypesDesc,
 				Type:        schema.TypeList,
 				Computed:    true,
 				Elem:        &schema.Schema{Type: schema.TypeString},
@@ -117,6 +124,7 @@ func catalogEntryRead(ctx context.Context, d *schema.ResourceData, m any) diag.D
 		"oauth_relay":         entry.OAuthRelay,
 		"auth_types":          entry.AuthTypes,
 		"auth_required":       entry.AuthRequired,
+		"connector_types":     entry.ConnectorTypes,
 		"id_jag":              entry.IDJAG,
 		"scopes":              entry.Scopes,
 		"urls":                urls,

@@ -25,6 +25,9 @@ data "hush_mcp_catalog_entry" "slack" {
 data "hush_mcp_catalog_entry" "crowdstrike" {
   app_catalog_id = "crowdstrike"
 }
+data "hush_mcp_catalog_entry" "coralogix" {
+  app_catalog_id = "coralogix"
+}
 `,
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr("data.hush_mcp_catalog_entry.datadog", "id", "datadog"),
@@ -49,6 +52,12 @@ data "hush_mcp_catalog_entry" "crowdstrike" {
 					resource.TestCheckResourceAttr("data.hush_mcp_catalog_entry.crowdstrike", "auth_types.0", "client_credentials"),
 					resource.TestCheckResourceAttr("data.hush_mcp_catalog_entry.crowdstrike", "auth_required", "true"),
 					resource.TestCheckResourceAttr("data.hush_mcp_catalog_entry.datadog", "auth_required", "false"),
+					// An entry that takes a connector names the credential types it takes.
+					resource.TestCheckResourceAttr("data.hush_mcp_catalog_entry.coralogix", "auth_types.1", "connector"),
+					resource.TestCheckResourceAttr("data.hush_mcp_catalog_entry.coralogix", "connector_types.#", "1"),
+					resource.TestCheckResourceAttr("data.hush_mcp_catalog_entry.coralogix", "connector_types.0", "coralogix"),
+					// One that takes none lists no type.
+					resource.TestCheckResourceAttr("data.hush_mcp_catalog_entry.datadog", "connector_types.#", "0"),
 				),
 			},
 		},
