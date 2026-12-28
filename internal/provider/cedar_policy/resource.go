@@ -12,11 +12,12 @@ import (
 	"github.com/hushsecurity/terraform-provider-hush/internal/client"
 )
 
-const resourceDescription = "A Cedar policy on an MCP or API application's tool calls. Once an application " +
-	"has an enabled policy in `enforce` mode, a call needs both the application's tool operations and a Cedar " +
-	"`permit`, and a matching `forbid` always wins. Adding a policy to an application that has none also adds an " +
-	"\"Allow by default\" policy that permits everything, which this resource doesn't manage. Import it to manage " +
-	"or remove it. It comes back if all the application's policies are replaced at once."
+const resourceDescription = "A Cedar policy on an MCP or API application's tool calls, and on an MCP application's " +
+	"prompts and resources. Once an application has an enabled policy in `enforce` mode, a call needs both the " +
+	"application's tool operations and a Cedar `permit`, a prompt or resource needs a `permit`, and a matching " +
+	"`forbid` always wins. An older gateway doesn't check prompts and resources. Adding a policy to an application " +
+	"that has none also adds an \"Allow by default\" policy that permits everything, which this resource doesn't " +
+	"manage. Import it to manage or remove it. It comes back if all the application's policies are replaced at once."
 
 func Resource() *schema.Resource {
 	return &schema.Resource{
@@ -66,8 +67,8 @@ func Resource() *schema.Resource {
 				Optional:     true,
 				Default:      "deny",
 				ValidateFunc: validation.StringInSlice([]string{"deny", "skip"}, false),
-				Description: "What to do with a call the policy fails on, such as one without an argument it " +
-					"reads: `deny`, the default, blocks it and `skip` ignores the policy.",
+				Description: "What to do with a call, prompt or resource the policy fails on, such as one without an " +
+					"argument it reads: `deny`, the default, blocks it and `skip` ignores the policy.",
 			},
 			"policy_id": {
 				Type:        schema.TypeString,
