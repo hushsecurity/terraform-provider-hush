@@ -68,9 +68,12 @@ read-only one.
 **Workers are given by tag**, never by name: Cloudflare takes a name, or a
 mistyped tag, with no error, and the token then has no access. Find the tag in
 `GET /accounts/<account_id>/workers/scripts`, field `tag`. A Worker deleted and
-created again gets a new tag. A token for one Worker can deploy it, but cannot
-create a Worker: the first deploy needs `Workers Scripts Write` on the
-account.
+created again gets a new tag. A `worker_scripts` grant takes the `Individual
+Workers ...` groups, such as `Individual Workers Editor`, with which the token
+can deploy the Worker; the command above lists them with the scope
+`com.cloudflare.edge.worker.script`. `Workers Scripts Write` is an account
+group. A token for one Worker cannot create a Worker: the first deploy needs
+`Workers Scripts Write` on an `account` grant.
 
 ## Client IP filter
 
@@ -81,12 +84,19 @@ account.
 | `all_ips = true`                | any address          |
 | `all_ips = true`, `not_in = [B]`| any address except B |
 
+Cloudflare sees the workload's public egress address, such as its NAT
+gateway's, never a pod or private address. A private range such as
+`10.0.0.0/8` gives a token that works from no address, and neither the plan
+nor Hush refuses one.
+
 CIDRs are written as Hush stores them: a network, not a bare address
 (`192.0.2.1/32` for one address), no host bits, no `/0` (use `all_ips`), and
 IPv6 in its compressed lowercase form. The plan refuses an `in` CIDR inside a
-`not_in` one, as the token would work from no address in it. A call from an
-address outside the filter answers `401`, as for an unknown token. The S3 keys
-keep the filter too.
+`not_in` one, as the token would work from no address in it. Outside the
+filter, account endpoints answer `401`, code `10000`, "Authentication error",
+and zone endpoints `403`, code `9109`, as for a bad token, while
+`tokens/verify` still answers `active`: check the workload's egress address
+before suspecting the token. The S3 keys keep the filter too.
 
 **A new privilege may show a change made outside Terraform.** Right after a
 create, Terraform can report "Objects have changed outside of Terraform" for

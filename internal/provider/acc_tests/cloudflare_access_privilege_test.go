@@ -206,13 +206,13 @@ func TestAccResourceCloudflareAccessPrivilege(t *testing.T) {
 			{
 				// a deny narrows an allow; scripts by flag, buckets by flag
 				Config: cloudflareAccessPrivilege("test-cf-priv",
-					cfGrant("allow", `"Workers Scripts Write"`, `
+					cfGrant("allow", `"Individual Workers Editor"`, `
       type        = "worker_scripts"
       all_scripts = true`)+
 						cfGrant("allow", `"Workers R2 Storage Bucket Item Read"`, `
       type        = "r2_buckets"
       all_buckets = true`)+
-						cfGrant("deny", `"Workers Scripts Write"`, `
+						cfGrant("deny", `"Individual Workers Editor"`, `
       type    = "worker_scripts"
       scripts = ["`+cfTag1+`"]`), `
     all_ips = true`),
@@ -272,7 +272,7 @@ func TestAccResourceCloudflareAccessPrivilege_Validation(t *testing.T) {
       jurisdiction = "eu"`)+cfGrant("allow", `"Workers R2 Storage Bucket Item Read"`, `
       type        = "r2_buckets"
       buckets     = ["photos"]`), anyIP), `jurisdictions \[default eu\]; all r2_buckets grants share one`},
-		{cloudflareAccessPrivilege("bad", cfGrant("allow", `"Workers Scripts Write"`, `
+		{cloudflareAccessPrivilege("bad", cfGrant("allow", `"Individual Workers Editor"`, `
       type    = "worker_scripts"
       scripts = ["my-worker"]`), anyIP), `a script is the Worker's tag, 32 lowercase hex characters, not its name`},
 		{cloudflareAccessPrivilege("bad", cfGrant("allow", `"DNS Read"`, `

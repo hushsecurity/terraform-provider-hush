@@ -10,7 +10,8 @@ description: |-
 
 Manage Cloudflare access credentials in the Hush Security platform. With the root API token, the access manager issues a Cloudflare API token per policy version, scoped by a `hush_cloudflare_access_privilege`, and hands the workload its `api_token` and `account_id`, plus the S3 credentials of the same token for R2.
 
-Use it for any Cloudflare product: DNS, Workers, Pages, WAF, R2 and more.
+Use it for most Cloudflare products: DNS, Workers, Pages, WAF, R2 and more.
+A few, such as Page Rules, do not take account API tokens.
 
 ## Example Usage
 
@@ -106,9 +107,10 @@ about 20 seconds. Retry a `401` at start for up to about 30 seconds.
 
 A new account needs a new root token in the same apply, which the plan checks.
 The API refuses the change while an access policy or a dynamic credential uses
-the credential, since Hush revokes tokens with the newest root token, which
-cannot reach the old account. The state keeps the old account and token, so
-the same configuration applies once nothing uses the credential. To move to
+the credential, or while a token issued from it awaits revocation, since Hush
+revokes tokens with the newest root token, which cannot reach the old account.
+The state keeps the old account and token, so the same configuration applies
+once nothing uses the credential and its tokens are revoked. To move to
 another account, create a credential for it.
 
 ## Changing the token

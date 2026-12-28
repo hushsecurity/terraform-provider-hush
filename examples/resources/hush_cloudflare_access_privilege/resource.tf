@@ -24,7 +24,7 @@ resource "hush_cloudflare_access_privilege" "worker_deploy" {
 
   grants {
     effect            = "allow"
-    permission_groups = ["Workers Scripts Write"]
+    permission_groups = ["Individual Workers Editor"]
     resources {
       type    = "worker_scripts"
       scripts = ["8ee82b3a2c0f42928b8f14dae4a97121"]
