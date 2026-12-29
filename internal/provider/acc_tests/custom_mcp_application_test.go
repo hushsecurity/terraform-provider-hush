@@ -175,21 +175,24 @@ func TestAccResourceCustomMCPApplication_clientCredentials(t *testing.T) {
 		}
 		return nil
 	}
-	config := `
+	app := func(auth string) string {
+		return `
 resource "hush_custom_mcp_application" "cc" {
   name         = "acc-custom-cc"
   display_name = "Acc custom cc"
   url {
     url = "https://mcp.example.com/mcp"
   }
-  auth {
+  auth {` + auth + `  }
+}
+`
+	}
+	config := app(`
     type      = "client_credentials"
     client_id = "svc"
     token_url = "https://as.example.com/oauth/token"
     secret    = "s3cret"
-  }
-}
-`
+`)
 	resource.ParallelTest(t, resource.TestCase{
 		ProviderFactories: providerFactories,
 		CheckDestroy:      destroyed,
@@ -204,6 +207,17 @@ resource "hush_custom_mcp_application" "cc" {
 				),
 			},
 			{Config: config, PlanOnly: true},
+			// The default auth_method doesn't outlive the OAuth client.
+			{
+				Config: app(`
+    type   = "bearer"
+    secret = "token"
+`),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(addr, "auth.0.auth_method", ""),
+					customAppSent("acc-custom-cc", "auth", "token"),
+				),
+			},
 		},
 	})
 }

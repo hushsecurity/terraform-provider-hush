@@ -113,6 +113,35 @@ func TestAccLuaScanEngine(t *testing.T) {
 					engineAuthSent(name, "value", "second"),
 				),
 			},
+			// The OAuth client's scopes don't outlive it.
+			{
+				Config: luaConfig("acc-lua", `
+  display_name = "Lua 2"
+  script       = "`+script+` -- 2"
+  auth {
+    type      = "client_credentials"
+    client_id = "svc"
+    token_url = "https://as.example.com/oauth/token"
+    secret    = "third"
+    scopes    = ["dlp.read"]
+  }
+`),
+				Check: engineAuthSent(name, "client_secret", "third"),
+			},
+			{
+				Config: luaConfig("acc-lua", `
+  display_name = "Lua 2"
+  script       = "`+script+` -- 2"
+  auth {
+    type   = "bearer"
+    secret = "fourth"
+  }
+`),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(name, "auth.0.scopes.#", "0"),
+					engineAuthSent(name, "token", "fourth"),
+				),
+			},
 			{
 				Config: luaConfig("acc-lua", `
   display_name = "Lua 2"

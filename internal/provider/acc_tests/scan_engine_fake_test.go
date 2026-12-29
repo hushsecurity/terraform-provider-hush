@@ -95,6 +95,12 @@ func engineBody(w http.ResponseWriter, r *http.Request, allowed ...string) map[s
 			return nil
 		}
 	}
+	if auth, ok := body["auth"].(map[string]any); ok {
+		if problem := authProblem(auth); problem != "" {
+			testutil.WriteError(w, http.StatusUnprocessableEntity, problem)
+			return nil
+		}
+	}
 	return body
 }
 

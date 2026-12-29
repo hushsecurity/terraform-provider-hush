@@ -251,6 +251,18 @@ var authSecretKey = map[string]string{
 	"client_credentials": "client_secret",
 }
 
+// authProblem refuses what only an OAuth client takes on any other auth.
+func authProblem(auth map[string]any) string {
+	if auth["type"] != "client_credentials" {
+		for _, key := range []string{"client_id", "token_url", "scopes", "auth_method"} {
+			if _, ok := auth[key]; ok {
+				return "unknown field auth." + key
+			}
+		}
+	}
+	return ""
+}
+
 // setCustomAppFields applies a create or patch body. The secrets are split
 // off, as heimdall keeps them apart, and auth is masked the way it is shown.
 func (h *fakeHeimdall) setCustomAppFields(name string, app, body map[string]any, keys map[string]bool) string {
@@ -277,6 +289,9 @@ func (h *fakeHeimdall) setCustomAppFields(name string, app, body map[string]any,
 				continue
 			}
 			auth := maps.Clone(value.(map[string]any))
+			if problem := authProblem(auth); problem != "" {
+				return problem
+			}
 			field := authSecretKey[auth["type"].(string)]
 			if auth[field] == nil || auth[field] == "" {
 				return "auth requires its secret"

@@ -120,7 +120,7 @@ func ValidateAuth(d *schema.ResourceDiff) error {
 		return fmt.Errorf("auth: client_id and token_url are required with type %q", authType)
 	}
 	if !cc && (set("client_id") || set("token_url") || set("auth_method") ||
-		len(d.Get("auth.0.scopes").([]any)) > 0) {
+		writeonly.IsSetNested(d, "auth", 0, "scopes", 0)) {
 		return fmt.Errorf("auth: client_id, token_url, scopes and auth_method are only "+
 			"valid with type %q", client.MCPAuthTypeClientCredentials)
 	}

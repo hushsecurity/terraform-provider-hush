@@ -234,19 +234,22 @@ func ExpandAuth(d *schema.ResourceData) map[string]any {
 	if secret == "" {
 		secret = writeonly.GetNestedString(d, "auth", 0, "secret_wo")
 	}
-	var scopes []string
-	for _, scope := range block["scopes"].([]any) {
-		scopes = append(scopes, scope.(string))
+	auth := client.MCPAuth{
+		Type:     block["type"].(string),
+		Username: block["username"].(string),
+		Name:     block["name"].(string),
+		ClientID: block["client_id"].(string),
+		TokenURL: block["token_url"].(string),
 	}
-	return client.MCPAuthInput(client.MCPAuth{
-		Type:       block["type"].(string),
-		Username:   block["username"].(string),
-		Name:       block["name"].(string),
-		ClientID:   block["client_id"].(string),
-		TokenURL:   block["token_url"].(string),
-		Scopes:     scopes,
-		AuthMethod: block["auth_method"].(string),
-	}, secret)
+	// Computed, so after a change to another type they still have the old
+	// type's values, which heimdall refuses.
+	if auth.Type == client.MCPAuthTypeClientCredentials {
+		auth.AuthMethod = block["auth_method"].(string)
+		for _, scope := range block["scopes"].([]any) {
+			auth.Scopes = append(auth.Scopes, scope.(string))
+		}
+	}
+	return client.MCPAuthInput(auth, secret)
 }
 
 func clientSecret(d *schema.ResourceData) string {
