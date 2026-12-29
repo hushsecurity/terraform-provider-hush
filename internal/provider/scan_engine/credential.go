@@ -91,12 +91,12 @@ func (t credentialTypes) expand(d *schema.ResourceData) map[string]any {
 
 // flattenCredential keeps what the API doesn't return as the configuration
 // last set it.
-func flattenCredential(d *schema.ResourceData, typ string) []any {
-	return []any{map[string]any{
+func flattenCredential(d *schema.ResourceData, typ string) map[string]any {
+	return map[string]any{
 		"type":              typ,
 		"secret":            d.Get("credential.0.secret"),
 		"secret_wo_version": d.Get("credential.0.secret_wo_version"),
-	}}
+	}
 }
 
 // optional is a request's value for a setting that null removes.

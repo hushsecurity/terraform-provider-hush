@@ -102,6 +102,6 @@ func flattenDLP(d *schema.ResourceData, engine *client.GoogleDLPScanEngine) map[
 		"info_types":       engine.Config.InfoTypes,
 		"region":           engine.Config.Region,
 		"inspect_template": engine.Config.InspectTemplate,
-		"credential":       flattenCredential(d, engine.Credential.Type),
+		"credential":       []any{flattenCredential(d, engine.Credential.Type)},
 	}
 }

@@ -142,6 +142,7 @@ func New(version string) func() *schema.Provider {
 				"hush_resource_server":                  resource_server.Resource(),
 				"hush_lua_scan_engine":                  scan_engine.Lua(),
 				"hush_google_dlp_scan_engine":           scan_engine.GoogleDLP(),
+				"hush_microsoft_purview_scan_engine":    scan_engine.MicrosoftPurview(),
 				"hush_cedar_policy":                     cedar_policy.Resource(),
 				"hush_service_agent":                    service_agent.Resource(),
 				"hush_service_agent_client_secret":      service_agent_client_secret.Resource(),

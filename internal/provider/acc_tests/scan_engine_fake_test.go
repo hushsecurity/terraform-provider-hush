@@ -24,6 +24,9 @@ var (
 		"google_dlp": {
 			config: []string{"project_id", "info_types", "region", "inspect_template"}, auth: "credential",
 		},
+		"microsoft_purview": {
+			config: []string{"tenant_id", "user_id", "use_entra_user"}, auth: "credential",
+		},
 	}
 	// The members of a credential the API never returns.
 	engineSecretKeys = []string{"token", "password", "value", "client_secret", "api_key", "service_account_key"}
@@ -170,6 +173,10 @@ func (h *fakeHeimdall) patchTypedEngine(w http.ResponseWriter, r *http.Request) 
 	}
 	typ := fakeEngineTypes[r.PathValue("type")]
 	if body := engineBody(w, r, typ.keys()...); body != nil {
+		if body["tenant_id"] != nil && body["credential"] == nil {
+			testutil.WriteError(w, http.StatusUnprocessableEntity, "tenant_id changes only with credential")
+			return
+		}
 		storeEngine(engine, body, typ)
 		testutil.WriteJSON(w, http.StatusOK, engine)
 	}

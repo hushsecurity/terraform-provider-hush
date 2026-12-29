@@ -31,6 +31,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 * **Google DLP scan engines**: `hush_google_dlp_scan_engine` finds sensitive data in tool calls with Google Cloud's Sensitive Data Protection, in a `project_id` and optionally a `region`, with the detectors in `info_types` and those of an `inspect_template`. Its `credential` is an API key, a service account key, or an on-prem gateway's own Google identity.
 
+* **Microsoft Purview scan engines**: `hush_microsoft_purview_scan_engine` evaluates tool calls against the DLP policies of an Entra tenant (`tenant_id`), for one user (`user_id`) or, with `use_entra_user`, for the caller. Its `credential` is an Entra app's client secret, or the app an on-prem gateway's pod is federated with. It can't mask.
+
 ### Fixed
 
 * **Cloudflare docs**: the `hush_cloudflare_access_privilege` example that deploys one Worker granted `Workers Scripts Write`, an account group, on a `worker_scripts` grant, so its policy failed when the access manager issued the token. It now grants `Individual Workers Editor`, and the page names the `Individual Workers ...` groups for a grant on Workers. The pages also say that `client_ip` takes the workload's public egress addresses, that a call from outside the filter answers `401` on account endpoints and `403` on zone endpoints while `tokens/verify` still answers `active`, that the credential reaches most Cloudflare products but not all, and that `account_id` cannot change while a token issued from the credential awaits revocation.

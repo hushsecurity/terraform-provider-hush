@@ -252,6 +252,125 @@ func TestAccGoogleDLPScanEngineRefusedAtPlan(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{ProviderFactories: providerFactories, Steps: steps})
 }
 
+const (
+	entraID1 = "0a1b2c3d-0000-4000-8000-000000000001"
+	entraID2 = "0a1b2c3d-0000-4000-8000-000000000002"
+)
+
+func purviewConfig(body string) string {
+	return `
+resource "hush_microsoft_purview_scan_engine" "test" {
+  name         = "acc-purview"
+  display_name = "Purview"
+` + body + `}
+`
+}
+
+func TestAccMicrosoftPurviewScanEngine(t *testing.T) {
+	const name = "hush_microsoft_purview_scan_engine.test"
+	resource.ParallelTest(t, resource.TestCase{
+		ProviderFactories: providerFactories,
+		CheckDestroy:      enginesDestroyed,
+		Steps: []resource.TestStep{
+			{
+				Config: purviewConfig(`
+  tenant_id = "` + entraID1 + `"
+  user_id   = "` + entraID1 + `"
+  credential {
+    type              = "entra_client_secret"
+    client_id         = "` + entraID1 + `"
+    secret_wo         = "first"
+    secret_wo_version = "1"
+  }
+`),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(name, "tenant_id", entraID1),
+					resource.TestCheckResourceAttr(name, "user_id", entraID1),
+					resource.TestCheckResourceAttr(name, "use_entra_user", "false"),
+					resource.TestCheckResourceAttr(name, "credential.0.client_id", entraID1),
+					engineAuthSent(name, "client_secret", "first"),
+				),
+			},
+			{
+				// The IDs' case is no change.
+				Config: purviewConfig(`
+  tenant_id = "` + strings.ToUpper(entraID1) + `"
+  user_id   = "` + strings.ToUpper(entraID1) + `"
+  credential {
+    type              = "entra_client_secret"
+    client_id         = "` + strings.ToUpper(entraID1) + `"
+    secret_wo         = "first"
+    secret_wo_version = "1"
+  }
+`),
+				PlanOnly: true,
+			},
+			{
+				// Only the tenant changes, and the credential goes with it.
+				Config: purviewConfig(`
+  tenant_id = "` + entraID2 + `"
+  user_id   = "` + entraID1 + `"
+  credential {
+    type              = "entra_client_secret"
+    client_id         = "` + entraID1 + `"
+    secret_wo         = "second"
+    secret_wo_version = "1"
+  }
+`),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(name, "tenant_id", entraID2),
+					engineAuthSent(name, "client_secret", "second"),
+				),
+			},
+			{
+				ResourceName:            name,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"credential.0.secret_wo_version"},
+			},
+			{
+				Config: purviewConfig(`
+  tenant_id      = "` + entraID2 + `"
+  use_entra_user = true
+  credential {
+    type = "entra_identity"
+  }
+`),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(name, "user_id", ""),
+					resource.TestCheckResourceAttr(name, "use_entra_user", "true"),
+					resource.TestCheckResourceAttr(name, "credential.0.client_id", ""),
+					engineAuthSent(name, "type", "entra_identity"),
+				),
+			},
+		},
+	})
+}
+
+func TestAccMicrosoftPurviewScanEngineRefusedAtPlan(t *testing.T) {
+	var steps []resource.TestStep
+	for _, c := range []struct{ settings, credential, err string }{
+		{"", `type = "entra_identity"`, "user_id is required without use_entra_user"},
+		{`user_id = "someone"`, `type = "entra_identity"`, "valid UUID"},
+		{"use_entra_user = true", `type = "entra_client_secret"
+    secret = "s"`, "client_id is required"},
+		{"use_entra_user = true", `type = "entra_identity"
+    client_id = "` + entraID1 + `"`, "takes no client_id"},
+	} {
+		steps = append(steps, resource.TestStep{
+			Config: purviewConfig(`
+  tenant_id = "` + entraID1 + `"
+  ` + c.settings + `
+  credential {
+    ` + c.credential + `
+  }
+`),
+			PlanOnly: true, ExpectError: regexp.MustCompile(c.err),
+		})
+	}
+	resource.ParallelTest(t, resource.TestCase{ProviderFactories: providerFactories, Steps: steps})
+}
+
 func TestAccScanEngineDataSource(t *testing.T) {
 	const byID, byName = "data.hush_scan_engine.by_id", "data.hush_scan_engine.by_name"
 	resource.ParallelTest(t, resource.TestCase{

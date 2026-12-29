@@ -10,8 +10,9 @@ import (
 // The types of scan engines the provider creates. The organization may have
 // others, which the calls that take no type work with too.
 const (
-	ScanEngineTypeLua       = "lua"
-	ScanEngineTypeGoogleDLP = "google_dlp"
+	ScanEngineTypeLua              = "lua"
+	ScanEngineTypeGoogleDLP        = "google_dlp"
+	ScanEngineTypeMicrosoftPurview = "microsoft_purview"
 )
 
 // The types of credential a Google DLP engine takes.
@@ -19,6 +20,12 @@ const (
 	GCPAPIKey         = "gcp_api_key"
 	GCPServiceAccount = "gcp_service_account"
 	GCPIdentity       = "gcp_identity"
+)
+
+// The types of credential a Microsoft Purview engine takes.
+const (
+	EntraClientSecret = "entra_client_secret"
+	EntraIdentity     = "entra_identity"
 )
 
 // ScanEngine is what every type of scan engine has.
@@ -53,6 +60,19 @@ type GoogleDLPScanEngine struct {
 	} `json:"config"`
 	Credential struct {
 		Type string `json:"type"`
+	} `json:"credential"`
+}
+
+type MicrosoftPurviewScanEngine struct {
+	ScanEngine
+	Config struct {
+		TenantID     string `json:"tenant_id"`
+		UserID       string `json:"user_id"`
+		UseEntraUser bool   `json:"use_entra_user"`
+	} `json:"config"`
+	Credential struct {
+		Type     string `json:"type"`
+		ClientID string `json:"client_id"`
 	} `json:"credential"`
 }
 
