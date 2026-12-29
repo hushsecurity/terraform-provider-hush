@@ -81,6 +81,7 @@ import (
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/resource_server"
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/salesforce_access_credential"
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/salesforce_access_privilege"
+	"github.com/hushsecurity/terraform-provider-hush/internal/provider/scan_engine"
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/secret_store"
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/sendgrid_access_credential"
 	"github.com/hushsecurity/terraform-provider-hush/internal/provider/sendgrid_access_privilege"
@@ -139,6 +140,7 @@ func New(version string) func() *schema.Provider {
 				"hush_mcp_application":                  mcp_application.Resource(),
 				"hush_resource_application":             mcp_application.ResourceApp(),
 				"hush_resource_server":                  resource_server.Resource(),
+				"hush_lua_scan_engine":                  scan_engine.Lua(),
 				"hush_cedar_policy":                     cedar_policy.Resource(),
 				"hush_service_agent":                    service_agent.Resource(),
 				"hush_service_agent_client_secret":      service_agent_client_secret.Resource(),
@@ -228,6 +230,7 @@ func New(version string) func() *schema.Provider {
 				"hush_custom_mcp_application":           custom_mcp_application.DataSource(),
 				"hush_custom_api_application":           custom_mcp_application.APIDataSource(),
 				"hush_mcp_application":                  mcp_application.DataSource(),
+				"hush_scan_engine":                      scan_engine.DataSource(),
 				"hush_service_agent":                    service_agent.DataSource(),
 				"hush_cedar_policy":                     cedar_policy.DataSource(),
 				"hush_image_pull_credentials":           image_pull_credentials.DataSource(),

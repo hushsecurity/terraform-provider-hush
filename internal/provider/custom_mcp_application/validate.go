@@ -30,7 +30,7 @@ func customizeDiff(_ context.Context, d *schema.ResourceDiff, _ any) error {
 	if err := validateHeaders(d); err != nil {
 		return err
 	}
-	return validateAuth(d)
+	return ValidateAuth(d)
 }
 
 // Several addresses are told apart by label, so each needs one, and heimdall
@@ -79,7 +79,7 @@ func validateHeaders(d *schema.ResourceDiff) error {
 	return nil
 }
 
-func validateAuth(d *schema.ResourceDiff) error {
+func ValidateAuth(d *schema.ResourceDiff) error {
 	if !d.NewValueKnown("auth") || len(d.Get("auth").([]any)) == 0 {
 		return nil
 	}
@@ -126,7 +126,7 @@ func validateAuth(d *schema.ResourceDiff) error {
 	}
 
 	// OAuth sends its token in Authorization too, so only one of them can.
-	// IsSetNested, as an api app has no client_id.
+	// IsSetNested, as an api app and a Lua scan engine have no client_id.
 	if authType != client.MCPAuthTypeHeader && writeonly.IsSetNested(d, "client_id") {
 		return fmt.Errorf("auth: type %q sets the Authorization header, which OAuth needs "+
 			"for client_id; use type %q instead", authType, client.MCPAuthTypeHeader)
@@ -150,7 +150,8 @@ func validateAuthHeaderName(d *schema.ResourceDiff) error {
 	if !d.NewValueKnown("headers") {
 		return nil
 	}
-	for header := range d.Get("headers").(map[string]any) {
+	headers, _ := d.Get("headers").(map[string]any) // a Lua scan engine has none
+	for header := range headers {
 		if strings.EqualFold(header, name) {
 			return fmt.Errorf("auth: header %q is already set in headers", name)
 		}

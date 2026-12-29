@@ -32,7 +32,7 @@ func apiCustomizeDiff(_ context.Context, d *schema.ResourceDiff, _ any) error {
 	if err := validateHeaders(d); err != nil {
 		return err
 	}
-	if err := validateAuth(d); err != nil {
+	if err := ValidateAuth(d); err != nil {
 		return err
 	}
 	if d.Id() != "" && d.HasChanges("url", "spec_url") {
@@ -78,7 +78,7 @@ func customAPIAppCreate(ctx context.Context, d *schema.ResourceData, m any) diag
 		DisplayName: d.Get("display_name").(string),
 		URL:         d.Get("url").(string),
 		Headers:     expandHeaders(d),
-		Auth:        expandAuth(d),
+		Auth:        ExpandAuth(d),
 	}
 	if v, ok := d.GetOk("description"); ok {
 		description := v.(string)
@@ -153,7 +153,7 @@ func customAPIAppUpdate(ctx context.Context, d *schema.ResourceData, m any) diag
 		changed = true
 	}
 	if d.HasChange("auth") {
-		auth := expandAuth(d)
+		auth := ExpandAuth(d)
 		input.Auth = &auth
 		changed = true
 	}
@@ -244,7 +244,7 @@ func flattenAPI(d *schema.ResourceData, app *client.CustomAPIApplication, apiToo
 		"spec_url":        specURL,
 		"detect_required": app.DetectRequired,
 		"headers":         app.Headers,
-		"auth":            flattenAuth(d, app.Auth, managed),
+		"auth":            FlattenAuth(d, app.Auth, managed),
 		"tool":            tools,
 	} {
 		if err := d.Set(key, value); err != nil {

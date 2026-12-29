@@ -37,7 +37,7 @@ func customAppCreate(ctx context.Context, d *schema.ResourceData, m any) diag.Di
 		Scopes:      expandStrings(d.Get("scopes").([]any)),
 		OAuthRelay:  d.Get("oauth_relay").(bool),
 		Headers:     expandHeaders(d),
-		Auth:        expandAuth(d),
+		Auth:        ExpandAuth(d),
 	}
 	if v, ok := d.GetOk("description"); ok {
 		description := v.(string)
@@ -141,7 +141,7 @@ func customAppUpdate(ctx context.Context, d *schema.ResourceData, m any) diag.Di
 	if d.HasChange("auth") {
 		// The credential travels whole: heimdall takes no auth without its
 		// secret, so a new user name is sent with the secret it goes with.
-		auth := expandAuth(d)
+		auth := ExpandAuth(d)
 		input.Auth = &auth
 		changed = true
 	}
@@ -222,9 +222,9 @@ func expandHeaders(d *schema.ResourceData) map[string]string {
 	return out
 }
 
-// expandAuth returns nil when no block is written, which an update sends as
+// ExpandAuth returns nil when no block is written, which an update sends as
 // null to remove the credential.
-func expandAuth(d *schema.ResourceData) map[string]any {
+func ExpandAuth(d *schema.ResourceData) map[string]any {
 	blocks := d.Get("auth").([]any)
 	if len(blocks) == 0 || blocks[0] == nil {
 		return nil
@@ -301,7 +301,7 @@ func flatten(d *schema.ResourceData, app *client.CustomMCPApplication, managed b
 		"oauth_relay":    app.OAuthRelay,
 		"headers":        app.Headers,
 		"client_id":      clientID,
-		"auth":           flattenAuth(d, app.Auth, managed),
+		"auth":           FlattenAuth(d, app.Auth, managed),
 	} {
 		if err := d.Set(key, value); err != nil {
 			return fmt.Errorf("setting %s: %w", key, err)
@@ -310,7 +310,7 @@ func flatten(d *schema.ResourceData, app *client.CustomMCPApplication, managed b
 	return nil
 }
 
-func flattenAuth(d *schema.ResourceData, auth *client.MCPAuth, managed bool) []any {
+func FlattenAuth(d *schema.ResourceData, auth *client.MCPAuth, managed bool) []any {
 	if auth == nil {
 		return nil
 	}

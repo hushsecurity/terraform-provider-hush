@@ -81,7 +81,7 @@ func APIResourceSchema() map[string]*schema.Schema {
 			Computed:    true,
 		},
 		"headers": headers,
-		"auth":    authSchema(apiAuthDesc, apiAuthTypeDesc),
+		"auth":    AuthSchema(apiAuthDesc, apiAuthTypeDesc),
 		"tool": {
 			Description: apiToolDesc,
 			Type:        schema.TypeList,

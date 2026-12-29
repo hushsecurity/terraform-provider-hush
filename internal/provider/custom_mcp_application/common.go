@@ -168,12 +168,13 @@ func ResourceSchema() map[string]*schema.Schema {
 			Optional:     true,
 			RequiredWith: []string{"client_secret_wo"},
 		},
-		"auth": authSchema(authDesc, authTypeDesc),
+		"auth": AuthSchema(authDesc, authTypeDesc),
 	}
 }
 
-// authSchema is the auth block, shared with hush_custom_api_application.
-func authSchema(desc, typeDesc string) *schema.Schema {
+// AuthSchema is the auth block, shared with hush_custom_api_application and
+// hush_lua_scan_engine.
+func AuthSchema(desc, typeDesc string) *schema.Schema {
 	return &schema.Schema{
 		Description: desc,
 		Type:        schema.TypeList,
