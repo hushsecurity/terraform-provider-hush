@@ -14,7 +14,7 @@ import (
 
 const (
 	luaDesc = "A scan engine that runs your Lua script on the gateway, to find sensitive data in " +
-		"applications' tool calls. An application uses it once it has a scan of the engine. " +
+		"the results of applications' tools. An application uses it once it has a scan of the engine. " +
 		"Destroying the engine also removes its scans from every application."
 	luaScriptDesc = "The Lua source, up to 4096 characters. It defines `scan(text)`, which returns " +
 		"what it finds. Hush checks it at apply."

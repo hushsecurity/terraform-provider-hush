@@ -3,12 +3,12 @@
 page_title: "hush_microsoft_purview_scan_engine Resource - terraform-provider-hush"
 subcategory: ""
 description: |-
-  A scan engine that evaluates applications' tool calls against your Microsoft Purview DLP policies. Purview reports the policy's action, not the text it matched, so a scan of the engine can't mask. An application uses it once it has a scan of the engine. Destroying the engine also removes its scans from every application.
+  A scan engine that evaluates the results of applications' tools against your Microsoft Purview DLP policies. Purview reports the policy's action, not the text it matched, so a scan of the engine can't mask. An application uses it once it has a scan of the engine. Destroying the engine also removes its scans from every application.
 ---
 
 # hush_microsoft_purview_scan_engine (Resource)
 
-A scan engine that evaluates applications' tool calls against your Microsoft Purview DLP policies. Purview reports the policy's action, not the text it matched, so a scan of the engine can't mask. An application uses it once it has a scan of the engine. Destroying the engine also removes its scans from every application.
+A scan engine that evaluates the results of applications' tools against your Microsoft Purview DLP policies. Purview reports the policy's action, not the text it matched, so a scan of the engine can't mask. An application uses it once it has a scan of the engine. Destroying the engine also removes its scans from every application.
 
 ## Example Usage
 

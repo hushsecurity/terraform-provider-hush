@@ -29,8 +29,11 @@ var CatalogMCPAuthTypes = append(slices.Clone(MCPAuthTypes), MCPAuthTypeConnecto
 var ToolOperations = []string{"allow", "block", "user_consent"}
 
 var (
-	RateLimitTargetTypes = []string{"app", "group", "tool"}
-	RateLimitModes       = []string{"block", "warn"}
+	// What a rate limit or a scan applies to.
+	TargetTypes    = []string{"app", "group", "tool"}
+	RateLimitModes = []string{"block", "warn"}
+	ScanActions    = []string{"warn", "mask", "block", "disable"}
+	ScanFailModes  = []string{"open", "closed"}
 )
 
 type RateLimit struct {
@@ -45,6 +48,19 @@ type RateLimitIn struct {
 	MaxCalls int    `json:"max_calls"`
 	Window   int    `json:"window"`
 	Mode     string `json:"mode"`
+}
+
+type Scan struct {
+	EngineID   string  `json:"engine_id"`
+	TargetType string  `json:"target_type"`
+	Target     *string `json:"target"`
+	Action     string  `json:"action"`
+	FailMode   string  `json:"fail_mode"`
+}
+
+type ScanIn struct {
+	Action   string `json:"action"`
+	FailMode string `json:"fail_mode"`
 }
 
 // The agent types an application can be limited to.
@@ -75,6 +91,7 @@ type MCPApplication struct {
 	ToolGroups         []ToolGroup  `json:"tool_groups"`
 	Tools              []MCPTool    `json:"tools"`
 	RateLimits         []RateLimit  `json:"rate_limits"`
+	Scans              []Scan       `json:"scans"`
 	ClientID           *string      `json:"client_id"`
 	OAuthRelay         bool         `json:"oauth_relay"`
 	IDJAG              bool         `json:"id_jag"`
@@ -314,4 +331,17 @@ func SetRateLimit(ctx context.Context, c *Client, id, typ, targetType, target st
 		return c.doRequest(ctx, http.MethodDelete, path, nil, nil)
 	}
 	return c.doRequest(ctx, http.MethodPut, path, limit, nil)
+}
+
+// SetScan sets an engine's scan of one target of an MCP application, or
+// removes it when scan is nil.
+func SetScan(ctx context.Context, c *Client, id, engineID, targetType, target string, scan *ScanIn) error {
+	path := fmt.Sprintf("/v1/applications/%s/mcp/scans/%s/%s", id, url.PathEscape(engineID), targetType)
+	if target != "" {
+		path += "/" + url.PathEscape(target)
+	}
+	if scan == nil {
+		return c.doRequest(ctx, http.MethodDelete, path, nil, nil)
+	}
+	return c.doRequest(ctx, http.MethodPut, path, scan, nil)
 }

@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	dlpDesc = "A scan engine that finds sensitive data in applications' tool calls with Google Cloud's " +
+	dlpDesc = "A scan engine that finds sensitive data in the results of applications' tools with Google Cloud's " +
 		"Sensitive Data Protection (DLP). An application uses it once it has a scan of the engine. " +
 		"Destroying the engine also removes its scans from every application."
 	dlpProjectIDDesc = "The Google Cloud project DLP inspects in."

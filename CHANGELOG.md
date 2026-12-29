@@ -27,11 +27,42 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
   }
   ```
 
-* **Lua scan engines**: `hush_lua_scan_engine` runs your own Lua `script` on the gateway to find sensitive data in tool calls, with its `params` (JSON), a credential for the service it calls (`auth`, as on `hush_custom_mcp_application`) and `supports_mask`. The `hush_scan_engine` data source reads a scan engine of any type by `id` or `name`.
+* **Lua scan engines**: `hush_lua_scan_engine` runs your own Lua `script` on the gateway to find sensitive data in tool results, with its `params` (JSON), a credential for the service it calls (`auth`, as on `hush_custom_mcp_application`) and `supports_mask`. The `hush_scan_engine` data source reads a scan engine of any type by `id` or `name`.
 
-* **Google DLP scan engines**: `hush_google_dlp_scan_engine` finds sensitive data in tool calls with Google Cloud's Sensitive Data Protection, in a `project_id` and optionally a `region`, with the detectors in `info_types` and those of an `inspect_template`. Its `credential` is an API key, a service account key, or an on-prem gateway's own Google identity.
+* **Google DLP scan engines**: `hush_google_dlp_scan_engine` finds sensitive data in tool results with Google Cloud's Sensitive Data Protection, in a `project_id` and optionally a `region`, with the detectors in `info_types` and those of an `inspect_template`. Its `credential` is an API key, a service account key, or an on-prem gateway's own Google identity.
 
-* **Microsoft Purview scan engines**: `hush_microsoft_purview_scan_engine` evaluates tool calls against the DLP policies of an Entra tenant (`tenant_id`), for one user (`user_id`) or, with `use_entra_user`, for the caller. Its `credential` is an Entra app's client secret, or the app an on-prem gateway's pod is federated with. It can't mask.
+* **Microsoft Purview scan engines**: `hush_microsoft_purview_scan_engine` evaluates tool results against the DLP policies of an Entra tenant (`tenant_id`), for one user (`user_id`) or, with `use_entra_user`, for the caller. Its `credential` is an Entra app's client secret, or the app an on-prem gateway's pod is federated with. It can't mask.
+
+* **Scans on MCP applications**: `hush_mcp_application` takes `scan` blocks, each scanning the results of all the application's tools, of its tools of one class, or of one tool with one scan engine. `action` is `warn`, `mask`, `block` or `disable`, and `fail_mode` says what happens to a result the engine fails to scan. A call's arguments aren't scanned, and `block` withholds the result of a call that has already run. **Before you apply with this version**: the configuration is the full list of an application's scans, as it is for `rate_limit`, so scans set in the console on an application Terraform manages are planned for removal until you write them as `scan` blocks. The data source shows an application's scans.
+
+  ```hcl
+  resource "hush_google_dlp_scan_engine" "personal_data" {
+    name           = "personal-data"
+    display_name   = "Personal data (Google DLP)"
+    deployment_ids = [hush_deployment.gateway.id]
+    project_id     = "acme-dlp"
+    info_types     = ["EMAIL_ADDRESS", "CREDIT_CARD_NUMBER"]
+
+    credential {
+      type              = "gcp_service_account"
+      secret_wo         = var.dlp_service_account_key
+      secret_wo_version = "1"
+    }
+  }
+
+  resource "hush_mcp_application" "datadog" {
+    app_catalog_id = "datadog"
+    display_name   = "Datadog"
+    deployment_ids = [hush_deployment.gateway.id]
+    url_label      = "EU"
+
+    scan {
+      engine_id   = hush_google_dlp_scan_engine.personal_data.id
+      target_type = "app"
+      action      = "mask"
+    }
+  }
+  ```
 
 ### Fixed
 

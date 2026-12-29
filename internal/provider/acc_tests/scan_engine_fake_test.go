@@ -51,6 +51,11 @@ func init() {
 		ms.Handle("DELETE "+path+"/{id}", heimdall.deleteEngine)
 		ms.Handle("GET "+path+"/{id}/{type}", heimdall.getEngine)
 		ms.Handle("PATCH "+path+"/{id}/{type}", heimdall.patchTypedEngine)
+		const scans = "/v1/applications/{id}/mcp/scans/{engine}/{type}"
+		for _, method := range []string{"PUT ", "DELETE "} {
+			ms.Handle(method+scans, heimdall.scan)
+			ms.Handle(method+scans+"/{target}", heimdall.scan)
+		}
 	})
 }
 
@@ -189,4 +194,46 @@ func (h *fakeHeimdall) deleteEngine(w http.ResponseWriter, r *http.Request) {
 		delete(engines, r.PathValue("id"))
 		testutil.WriteJSON(w, http.StatusOK, engine)
 	}
+}
+
+// scan sets or removes an engine's one scan of a target.
+func (h *fakeHeimdall) scan(w http.ResponseWriter, r *http.Request) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	app := h.apps[r.PathValue("id")]
+	if app == nil {
+		testutil.WriteError(w, http.StatusNotFound, r.PathValue("id")+" not found")
+		return
+	}
+	id, targetType, target := r.PathValue("engine"), r.PathValue("type"), r.PathValue("target")
+	var scans []any
+	for _, v := range cloneTools(app["scans"]) {
+		scan := v.(map[string]any)
+		existing, _ := scan["target"].(string)
+		if scan["engine_id"] != id || scan["target_type"] != targetType || existing != target {
+			scans = append(scans, scan)
+		}
+	}
+	if r.Method == http.MethodPut {
+		body := engineBody(w, r, "action", "fail_mode")
+		if body == nil {
+			return
+		}
+		engine := engines[id]
+		if engine == nil {
+			testutil.WriteError(w, http.StatusNotFound, id+" not found")
+			return
+		}
+		if body["action"] == "mask" && engine["supports_mask"] != true {
+			testutil.WriteError(w, http.StatusUnprocessableEntity, "the scan engine does not support mask")
+			return
+		}
+		body["engine_id"], body["target_type"], body["target"] = id, targetType, nil
+		if target != "" {
+			body["target"] = target
+		}
+		scans = append(scans, body)
+	}
+	app["scans"] = scans
+	testutil.WriteJSON(w, http.StatusOK, h.appOut(app, ""))
 }

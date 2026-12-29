@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	purviewDesc = "A scan engine that evaluates applications' tool calls against your Microsoft Purview " +
+	purviewDesc = "A scan engine that evaluates the results of applications' tools against your Microsoft Purview " +
 		"DLP policies. Purview reports the policy's action, not the text it matched, so a scan of the engine " +
 		"can't mask. An application uses it once it has a scan of the engine. Destroying the engine also " +
 		"removes its scans from every application."

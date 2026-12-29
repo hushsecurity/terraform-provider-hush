@@ -84,6 +84,12 @@ func applicationCreate(ctx context.Context, d *schema.ResourceData, m any) diag.
 	}
 	d.SetId(app.ID)
 
+	// While the application is still disabled, so that no call gets through
+	// without them.
+	if err := applyToolRules(ctx, c, d, true); err != nil {
+		return diag.FromErr(err)
+	}
+
 	// The create takes neither scopes nor assignments: an application starts
 	// with its entry's scopes and granted to no one. Written ones are patched
 	// in straight after, with enabled.
@@ -117,12 +123,6 @@ func applicationCreate(ctx context.Context, d *schema.ResourceData, m any) diag.
 		if _, err := client.UpdateMCPApplication(ctx, c, app.ID, appCatalogID, update); err != nil {
 			return explainGatewayNotReady(err)
 		}
-	}
-	if err := applyToolOperations(ctx, c, d, "mcp", true); err != nil {
-		return diag.FromErr(err)
-	}
-	if err := applyRateLimits(ctx, c, d, "mcp"); err != nil {
-		return diag.FromErr(err)
 	}
 	return applicationRead(ctx, d, m)
 }
@@ -230,19 +230,39 @@ func applicationUpdate(ctx context.Context, d *schema.ResourceData, m any) diag.
 		}
 	}
 
+	// The tools' rules change while the fewest can call them: before the
+	// application is enabled or assigned, but after it is disabled.
+	disabling := d.HasChange("enabled") && !d.Get("enabled").(bool)
+	if !disabling {
+		if err := applyToolRules(ctx, c, d, false); err != nil {
+			// Without this a changed secret, not sent yet, is in the state as
+			// changed, and is never sent.
+			d.Partial(true)
+			return diag.FromErr(err)
+		}
+	}
 	if changed {
 		appCatalogID := d.Get("app_catalog_id").(string)
 		if _, err := client.UpdateMCPApplication(ctx, c, d.Id(), appCatalogID, input); err != nil {
 			return explainGatewayNotReady(err)
 		}
 	}
-	if err := applyToolOperations(ctx, c, d, "mcp", false); err != nil {
-		return diag.FromErr(err)
-	}
-	if err := applyRateLimits(ctx, c, d, "mcp"); err != nil {
-		return diag.FromErr(err)
+	if disabling {
+		if err := applyToolRules(ctx, c, d, false); err != nil {
+			return diag.FromErr(err)
+		}
 	}
 	return applicationRead(ctx, d, m)
+}
+
+func applyToolRules(ctx context.Context, c *client.Client, d *schema.ResourceData, creating bool) error {
+	if err := applyToolOperations(ctx, c, d, "mcp", creating); err != nil {
+		return err
+	}
+	if err := applyRateLimits(ctx, c, d, "mcp"); err != nil {
+		return err
+	}
+	return applyScans(ctx, c, d)
 }
 
 // baseUpdate patches the fields every application has, mcp or api.
@@ -496,6 +516,7 @@ func flatten(d *schema.ResourceData, app *client.MCPApplication, managed bool) e
 		"tool_defaults":        flattenToolDefaults(app.ToolGroups),
 		"tool_operation":       flattenToolOperations(app.Tools),
 		"rate_limit":           flattenRateLimits(app.RateLimits),
+		"scan":                 flattenScans(app.Scans),
 	}
 	for key, value := range values {
 		if err := d.Set(key, value); err != nil {

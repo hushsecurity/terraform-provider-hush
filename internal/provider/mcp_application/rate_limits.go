@@ -36,7 +36,7 @@ func rateLimitSchema() map[string]*schema.Schema {
 					Description:  rateLimitTargetTypeDesc,
 					Type:         schema.TypeString,
 					Required:     true,
-					ValidateFunc: validation.StringInSlice(client.RateLimitTargetTypes, false),
+					ValidateFunc: validation.StringInSlice(client.TargetTypes, false),
 				},
 				"target": {
 					Description: rateLimitTargetDesc,

@@ -27,6 +27,9 @@ func customizeDiff(ctx context.Context, d *schema.ResourceDiff, m any) error {
 	if err := validateRateLimits(d); err != nil {
 		return err
 	}
+	if err := validateScans(d); err != nil {
+		return err
+	}
 	if err := planToolsRecompute(d); err != nil {
 		return err
 	}
@@ -148,8 +151,10 @@ func validateAgainstEntry(ctx context.Context, d *schema.ResourceDiff, c *client
 	if err := validateURLLabel(d, appCatalogID, shape.labels); err != nil {
 		return err
 	}
-	if err := validateRateLimitToolNames(d, appCatalogID, shape.tools); err != nil {
-		return err
+	for _, attr := range []string{"rate_limit", "scan"} {
+		if err := validateTargetToolNames(d, attr, appCatalogID, shape.tools); err != nil {
+			return err
+		}
 	}
 	if err := validateToolNames(d, appCatalogID, shape.tools); err != nil {
 		return err
@@ -218,17 +223,18 @@ func validateToolNames(d *schema.ResourceDiff, appCatalogID string, tools []stri
 	return nil
 }
 
-// validateRateLimitToolNames is validateToolNames for a 'tool' rate_limit.
-func validateRateLimitToolNames(d *schema.ResourceDiff, appCatalogID string, tools []string) error {
-	if !d.NewValueKnown("rate_limit") {
+// validateTargetToolNames is validateToolNames for the 'tool' targets of attr,
+// rate_limit or scan.
+func validateTargetToolNames(d *schema.ResourceDiff, attr, appCatalogID string, tools []string) error {
+	if !d.NewValueKnown(attr) {
 		return nil
 	}
-	for _, v := range d.Get("rate_limit").(*schema.Set).List() {
+	for _, v := range d.Get(attr).(*schema.Set).List() {
 		block := v.(map[string]any)
 		name, _ := block["target"].(string)
 		if block["target_type"] == "tool" && name != "" && !slices.Contains(tools, name) {
-			return fmt.Errorf("rate_limit: %q has no tool %q (see the hush_mcp_catalog_entry "+
-				"data source for its tools)", appCatalogID, name)
+			return fmt.Errorf("%s: %q has no tool %q (see the hush_mcp_catalog_entry "+
+				"data source for its tools)", attr, appCatalogID, name)
 		}
 	}
 	return nil

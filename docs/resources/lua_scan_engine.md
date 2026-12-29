@@ -3,12 +3,12 @@
 page_title: "hush_lua_scan_engine Resource - terraform-provider-hush"
 subcategory: ""
 description: |-
-  A scan engine that runs your Lua script on the gateway, to find sensitive data in applications' tool calls. An application uses it once it has a scan of the engine. Destroying the engine also removes its scans from every application.
+  A scan engine that runs your Lua script on the gateway, to find sensitive data in the results of applications' tools. An application uses it once it has a scan of the engine. Destroying the engine also removes its scans from every application.
 ---
 
 # hush_lua_scan_engine (Resource)
 
-A scan engine that runs your Lua script on the gateway, to find sensitive data in applications' tool calls. An application uses it once it has a scan of the engine. Destroying the engine also removes its scans from every application.
+A scan engine that runs your Lua script on the gateway, to find sensitive data in the results of applications' tools. An application uses it once it has a scan of the engine. Destroying the engine also removes its scans from every application.
 
 ## Example Usage
 

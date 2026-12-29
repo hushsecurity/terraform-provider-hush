@@ -26,6 +26,19 @@ resource "hush_mcp_application" "datadog" {
     window      = 300
   }
 
+  # Mask personal data in every call, but leave one tool alone.
+  scan {
+    engine_id   = hush_google_dlp_scan_engine.personal_data.id
+    target_type = "app"
+    action      = "mask"
+  }
+  scan {
+    engine_id   = hush_google_dlp_scan_engine.personal_data.id
+    target_type = "tool"
+    target      = "search_datadog_logs"
+    action      = "disable"
+  }
+
   lifecycle {
     precondition {
       condition     = contains(data.hush_mcp_catalog_entry.datadog_app.urls[*].label, "EU")
