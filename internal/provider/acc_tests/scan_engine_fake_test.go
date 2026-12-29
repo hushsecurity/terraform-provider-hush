@@ -21,9 +21,12 @@ type fakeEngineType struct {
 var (
 	fakeEngineTypes = map[string]fakeEngineType{
 		"lua": {config: []string{"script", "params"}, other: []string{"supports_mask"}, auth: "auth"},
+		"google_dlp": {
+			config: []string{"project_id", "info_types", "region", "inspect_template"}, auth: "credential",
+		},
 	}
 	// The members of a credential the API never returns.
-	engineSecretKeys = []string{"token", "password", "value", "client_secret"}
+	engineSecretKeys = []string{"token", "password", "value", "client_secret", "api_key", "service_account_key"}
 
 	engines = map[string]map[string]any{
 		"sce-builtin": {

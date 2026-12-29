@@ -9,7 +9,17 @@ import (
 
 // The types of scan engines the provider creates. The organization may have
 // others, which the calls that take no type work with too.
-const ScanEngineTypeLua = "lua"
+const (
+	ScanEngineTypeLua       = "lua"
+	ScanEngineTypeGoogleDLP = "google_dlp"
+)
+
+// The types of credential a Google DLP engine takes.
+const (
+	GCPAPIKey         = "gcp_api_key"
+	GCPServiceAccount = "gcp_service_account"
+	GCPIdentity       = "gcp_identity"
+)
 
 // ScanEngine is what every type of scan engine has.
 type ScanEngine struct {
@@ -31,6 +41,19 @@ type LuaScanEngine struct {
 		Params json.RawMessage `json:"params"`
 	} `json:"config"`
 	Auth *MCPAuth `json:"auth"`
+}
+
+type GoogleDLPScanEngine struct {
+	ScanEngine
+	Config struct {
+		ProjectID       string   `json:"project_id"`
+		InfoTypes       []string `json:"info_types"`
+		Region          string   `json:"region"`
+		InspectTemplate string   `json:"inspect_template"`
+	} `json:"config"`
+	Credential struct {
+		Type string `json:"type"`
+	} `json:"credential"`
 }
 
 const scanEnginesPath = "/v1/scan_engines"

@@ -151,6 +151,107 @@ func TestAccLuaScanEngineRefusedAtPlan(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{ProviderFactories: providerFactories, Steps: steps})
 }
 
+func dlpConfig(body string) string {
+	return `
+resource "hush_google_dlp_scan_engine" "test" {
+  name           = "acc-dlp"
+  display_name   = "DLP"
+  deployment_ids = ["` + mockDeploymentID + `"]
+` + body + `}
+`
+}
+
+func TestAccGoogleDLPScanEngine(t *testing.T) {
+	const name = "hush_google_dlp_scan_engine.test"
+	resource.ParallelTest(t, resource.TestCase{
+		ProviderFactories: providerFactories,
+		CheckDestroy:      enginesDestroyed,
+		Steps: []resource.TestStep{
+			{
+				Config: dlpConfig(`
+  project_id = "acc-project"
+  credential {
+    type   = "gcp_api_key"
+    secret = "key"
+  }
+`),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(name, "project_id", "acc-project"),
+					resource.TestCheckResourceAttr(name, "info_types.#", "0"),
+					resource.TestCheckResourceAttr(name, "region", ""),
+					engineAuthSent(name, "api_key", "key"),
+				),
+			},
+			{
+				Config: dlpConfig(`
+  project_id       = "acc-project-2"
+  info_types       = ["PHONE_NUMBER", "EMAIL_ADDRESS"]
+  region           = "europe-west3"
+  inspect_template = "template"
+  credential {
+    type              = "gcp_service_account"
+    secret_wo         = "{}"
+    secret_wo_version = "1"
+  }
+`),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(name, "project_id", "acc-project-2"),
+					resource.TestCheckResourceAttr(name, "info_types.#", "2"),
+					resource.TestCheckResourceAttr(name, "region", "europe-west3"),
+					resource.TestCheckResourceAttr(name, "inspect_template", "template"),
+					resource.TestCheckNoResourceAttr(name, "credential.0.secret_wo"),
+					engineAuthSent(name, "service_account_key", "{}"),
+				),
+			},
+			{
+				ResourceName:            name,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"credential.0.secret_wo_version"},
+			},
+			{
+				Config: dlpConfig(`
+  project_id = "acc-project-2"
+  credential {
+    type = "gcp_identity"
+  }
+`),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(name, "info_types.#", "0"),
+					resource.TestCheckResourceAttr(name, "region", ""),
+					resource.TestCheckResourceAttr(name, "inspect_template", ""),
+					engineAuthSent(name, "type", "gcp_identity"),
+				),
+			},
+		},
+	})
+}
+
+func TestAccGoogleDLPScanEngineRefusedAtPlan(t *testing.T) {
+	var steps []resource.TestStep
+	for _, c := range []struct{ settings, credential, err string }{
+		{"", `type = "gcp_api_key"`, "one of secret or secret_wo is required"},
+		{"", `type = "gcp_identity"
+    secret = "s"`, "takes no secret"},
+		{"", `type = "gcp_api_key"
+    secret_wo = "s"`, "secret_wo requires secret_wo_version"},
+		{`inspect_template = "template"`, `type = "gcp_api_key"
+    secret = "s"`, "inspect_template can't be used"},
+	} {
+		steps = append(steps, resource.TestStep{
+			Config: dlpConfig(`
+  project_id = "acc-project"
+  ` + c.settings + `
+  credential {
+    ` + c.credential + `
+  }
+`),
+			PlanOnly: true, ExpectError: regexp.MustCompile(c.err),
+		})
+	}
+	resource.ParallelTest(t, resource.TestCase{ProviderFactories: providerFactories, Steps: steps})
+}
+
 func TestAccScanEngineDataSource(t *testing.T) {
 	const byID, byName = "data.hush_scan_engine.by_id", "data.hush_scan_engine.by_name"
 	resource.ParallelTest(t, resource.TestCase{

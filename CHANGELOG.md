@@ -29,6 +29,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 * **Lua scan engines**: `hush_lua_scan_engine` runs your own Lua `script` on the gateway to find sensitive data in tool calls, with its `params` (JSON), a credential for the service it calls (`auth`, as on `hush_custom_mcp_application`) and `supports_mask`. The `hush_scan_engine` data source reads a scan engine of any type by `id` or `name`.
 
+* **Google DLP scan engines**: `hush_google_dlp_scan_engine` finds sensitive data in tool calls with Google Cloud's Sensitive Data Protection, in a `project_id` and optionally a `region`, with the detectors in `info_types` and those of an `inspect_template`. Its `credential` is an API key, a service account key, or an on-prem gateway's own Google identity.
+
 ### Fixed
 
 * **Cloudflare docs**: the `hush_cloudflare_access_privilege` example that deploys one Worker granted `Workers Scripts Write`, an account group, on a `worker_scripts` grant, so its policy failed when the access manager issued the token. It now grants `Individual Workers Editor`, and the page names the `Individual Workers ...` groups for a grant on Workers. The pages also say that `client_ip` takes the workload's public egress addresses, that a call from outside the filter answers `401` on account endpoints and `403` on zone endpoints while `tokens/verify` still answers `active`, that the credential reaches most Cloudflare products but not all, and that `account_id` cannot change while a token issued from the credential awaits revocation.
