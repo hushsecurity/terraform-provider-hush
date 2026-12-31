@@ -8,6 +8,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 ## [Unreleased]
 
+### Changed
+
+* **Breaking: `hush_access_policy` takes `aws-ec2:` attestation criteria in place of `jwt:` ones**, as the Hush API no longer accepts `jwt:` criteria. A policy with `oidc_provider_id`, of a `hush_oidc_provider` of type `aws`, matches an EC2 instance's AWS token with `aws-ec2:role`, `aws-ec2:region`, `aws-ec2:vpc` and `aws-ec2:role-tag` criteria; the resource's schema gives their rules. Needs a Hush release with `aws-ec2:` criteria, and an access manager of at least 0.41.0. Rewrite each `jwt:` criterion; a `jwt:pfx` on a role path has no direct equivalent, so tag the roles and match the tag with `aws-ec2:role-tag`:
+
+  ```hcl
+  # Before
+  attestation_criteria {
+    type  = "jwt:eq"
+    key   = "sub"
+    value = aws_iam_role.app.arn
+  }
+
+  # After
+  attestation_criteria {
+    type  = "aws-ec2:role"
+    value = aws_iam_role.app.arn
+  }
+  ```
+
 ## [1.50.0] - 2026-12-31
 
 ### Added
